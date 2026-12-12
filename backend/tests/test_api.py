@@ -140,7 +140,7 @@ def test_provider_status_does_not_expose_secrets(monkeypatch):
         "configured": True,
         "provider": "OpenAI-compatible",
         "model": "nova-test-model",
-        "message": "AI provider is configured.",
+        "message": "AI provider endpoint and model are configured.",
     }
     assert "super-secret-key" not in response.text
 
@@ -329,3 +329,29 @@ def test_openai_compatible_provider_rejects_empty_model_reply(monkeypatch):
     import asyncio
     with pytest.raises(provider.ProviderRequestError):
         asyncio.run(provider.generate_reply("Hello", transport=httpx.MockTransport(handler)))
+
+
+def test_local_openai_compatible_provider_does_not_require_api_key(monkeypatch):
+    import asyncio
+    import httpx
+    from types import SimpleNamespace
+    from app.providers import openai_compatible as provider
+
+    monkeypatch.setattr(provider, "settings", SimpleNamespace(
+        ai_base_url="http://127.0.0.1:11434/v1",
+        ai_api_key="",
+        ai_model="llama3.2",
+    ))
+    captured = {}
+
+    def handler(request):
+        captured["authorization"] = request.headers.get("Authorization")
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Local NOVA reply"}}]})
+
+    reply, model = asyncio.run(provider.generate_reply(
+        "Hello",
+        transport=httpx.MockTransport(handler),
+    ))
+    assert reply == "Local NOVA reply"
+    assert model == "llama3.2"
+    assert captured["authorization"] is None
