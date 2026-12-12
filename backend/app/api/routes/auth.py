@@ -50,8 +50,8 @@ class Credentials(BaseModel):
     @classmethod
     def clean_username(cls, value: str) -> str:
         value = value.strip()
-        if not re.fullmatch(r"[A-Za-z0-9_.-]+", value):
-            raise ValueError("Username may contain letters, numbers, dots, dashes and underscores.")
+        if not re.fullmatch(r"[A-Za-z0-9_.@+-]+", value):
+            raise ValueError("Enter a valid username or email address.")
         return value
 
 
