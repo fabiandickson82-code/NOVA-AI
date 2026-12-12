@@ -32,8 +32,19 @@ def verify_password(password: str, stored: str) -> bool:
 
 
 class Credentials(BaseModel):
-    username: str = Field(min_length=3, max_length=32)
+    username: str = Field(min_length=3, max_length=254)
+    email: str | None = None
     password: str = Field(min_length=10, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def clean_email(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip().lower()
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
+            raise ValueError("Enter a valid email address.")
+        return value
 
     @field_validator("username")
     @classmethod
@@ -46,17 +57,19 @@ class Credentials(BaseModel):
 
 @router.post("/register")
 def register(request: Credentials):
+    if not request.email:
+        raise HTTPException(status_code=422, detail="Email address is required to create an account.")
     user_id = str(uuid4())
     created = datetime.now(timezone.utc).isoformat()
     try:
         with get_connection() as connection:
             connection.execute(
-                "INSERT INTO users (id, username, password_hash, created_at) VALUES (?, ?, ?, ?)",
-                (user_id, request.username, password_hash(request.password), created),
+                "INSERT INTO users (id, username, email, password_hash, created_at) VALUES (?, ?, ?, ?, ?)",
+                (user_id, request.username, request.email, password_hash(request.password), created),
             )
     except Exception as exc:
         if "UNIQUE constraint failed" in str(exc):
-            raise HTTPException(status_code=409, detail="That username is already registered.") from exc
+            raise HTTPException(status_code=409, detail="That username or email is already registered.") from exc
         raise
     token, expires = create_session(user_id)
     return {"access_token": token, "token_type": "bearer", "expires_at": expires, "user": {"id": user_id, "username": request.username}}
@@ -66,8 +79,8 @@ def register(request: Credentials):
 def login(request: Credentials):
     with get_connection() as connection:
         user = connection.execute(
-            "SELECT id, username, password_hash FROM users WHERE username=? COLLATE NOCASE",
-            (request.username,),
+            "SELECT id, username, email, password_hash FROM users WHERE username=? COLLATE NOCASE OR email=? COLLATE NOCASE",
+            (request.username, request.username),
         ).fetchone()
     if user is None or not verify_password(request.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Incorrect username or password.")
@@ -77,7 +90,7 @@ def login(request: Credentials):
 
 @router.get("/me")
 def me(user=Depends(get_current_user)):
-    return {"user": {**user, "is_admin": user["id"] in settings.admin_user_ids}}
+    return {"user": {**user, "is_admin": user["id"] in settings.admin_user_ids or (user.get("email") or "").lower() in settings.admin_emails}}
 
 
 @router.post("/logout")
