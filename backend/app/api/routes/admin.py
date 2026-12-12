@@ -145,9 +145,11 @@ def activate_ai_model(model_id: str, admin=Depends(require_admin)):
 @router.delete("/models/{model_id}")
 def delete_ai_model(model_id: str, admin=Depends(require_admin)):
     with get_connection() as connection:
-        target = connection.execute("SELECT model_id FROM ai_models WHERE id=?", (model_id,)).fetchone()
+        target = connection.execute("SELECT model_id, is_active FROM ai_models WHERE id=?", (model_id,)).fetchone()
         if target is None:
             raise HTTPException(status_code=404, detail="AI model not found.")
+        if target["is_active"]:
+            raise HTTPException(status_code=409, detail="Activate another model before removing the active model.")
         connection.execute("DELETE FROM ai_models WHERE id=?", (model_id,))
         connection.execute(
             "INSERT INTO admin_audit_logs (admin_user_id, action, details, created_at) VALUES (?, 'ai_model_deleted', ?, ?)",
