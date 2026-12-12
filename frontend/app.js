@@ -60,6 +60,8 @@ function renderAuth(){
     try{
       const result=await apiRequest('/api/v1/auth/'+mode,{method:'POST',body:JSON.stringify({username:document.getElementById('authUsername').value.trim(),password:document.getElementById('authPassword').value})});
       sessionStorage.setItem('nova_access_token',result.access_token);
+      const identity=await apiRequest('/api/v1/auth/me');
+      document.getElementById('adminNav').hidden=!identity.user.is_admin;
       showView('chat');
     }catch(problem){error.textContent=problem.message}
     finally{submit.disabled=false}
