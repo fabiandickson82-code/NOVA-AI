@@ -58,6 +58,14 @@ def initialize_database() -> None:
                 created_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_admin_audit_created ON admin_audit_logs(created_at DESC);
+            CREATE TABLE IF NOT EXISTS ai_models (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                model_id TEXT NOT NULL UNIQUE,
+                is_active INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_ai_models_active ON ai_models(is_active) WHERE is_active=1;
         """)
         user_columns = {row["name"] for row in connection.execute("PRAGMA table_info(users)")}
         if "email" not in user_columns:
