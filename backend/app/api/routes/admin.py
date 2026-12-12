@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
+from datetime import datetime, timezone
+
 from pydantic import BaseModel
 
 from app.core.auth import get_current_user
@@ -60,4 +62,25 @@ def update_user_status(user_id: str, request: AccountStatusUpdate, admin=Depends
         )
         if not request.is_active:
             connection.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
+        connection.execute(
+            "INSERT INTO admin_audit_logs (admin_user_id, action, target_user_id, details, created_at) VALUES (?, ?, ?, ?, ?)",
+            (admin["id"], "user_activated" if request.is_active else "user_suspended", user_id,
+             "Account status changed by administrator.", datetime.now(timezone.utc).isoformat()),
+        )
     return {"user_id": user_id, "is_active": request.is_active, "message": "Account activated." if request.is_active else "Account suspended and sessions revoked."}
+
+
+@router.get("/audit")
+def admin_audit_log(limit: int = 50, _admin=Depends(require_admin)):
+    limit = max(1, min(limit, 100))
+    with get_connection() as connection:
+        rows = connection.execute(
+            """SELECT logs.id, logs.action, logs.target_user_id, logs.details, logs.created_at,
+                      admins.username AS admin_username, targets.username AS target_username
+               FROM admin_audit_logs AS logs
+               JOIN users AS admins ON admins.id=logs.admin_user_id
+               LEFT JOIN users AS targets ON targets.id=logs.target_user_id
+               ORDER BY logs.id DESC LIMIT ?""",
+            (limit,),
+        ).fetchall()
+    return {"events": [dict(row) for row in rows]}
