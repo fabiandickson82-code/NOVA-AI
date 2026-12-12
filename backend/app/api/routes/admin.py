@@ -8,7 +8,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 
 def require_admin(user=Depends(get_current_user)):
-    if user["id"] not in settings.admin_user_ids:
+    if user["id"] not in settings.admin_user_ids and (user.get("email") or "").lower() not in settings.admin_emails:
         raise HTTPException(status_code=403, detail="Administrator access required.")
     return user
 
@@ -21,7 +21,7 @@ def admin_overview(_admin=Depends(require_admin)):
         messages = connection.execute("SELECT COUNT(*) AS total FROM messages").fetchone()["total"]
         sessions = connection.execute("SELECT COUNT(*) AS total FROM sessions WHERE expires_at > datetime('now')").fetchone()["total"]
         latest_users = connection.execute(
-            "SELECT id, username, created_at FROM users ORDER BY created_at DESC LIMIT 50"
+            "SELECT id, username, email, created_at FROM users ORDER BY created_at DESC LIMIT 50"
         ).fetchall()
     return {
         "metrics": {"users": users, "conversations": conversations, "messages": messages, "sessions": sessions},
