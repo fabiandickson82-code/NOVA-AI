@@ -1,9 +1,9 @@
 import pytest
+from types import SimpleNamespace
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app.core import database
-from app.core.config import settings
 from app.api.routes import research as research_route
 
 client = TestClient(app)
@@ -13,7 +13,7 @@ client = TestClient(app)
 def isolated_database(tmp_path, monkeypatch):
     monkeypatch.setenv("NOVA_DATABASE_PATH", str(tmp_path / "research.db"))
     database.initialize_database()
-    monkeypatch.setattr(settings, "search_base_url", "https://search.example")
+    monkeypatch.setattr(research_route, "settings", SimpleNamespace(search_base_url="https://search.example"))
 
 
 def register(username):
@@ -85,7 +85,7 @@ def test_research_records_are_private():
 
 
 def test_search_requires_configuration(monkeypatch):
-    monkeypatch.setattr(settings, "search_base_url", "")
+    monkeypatch.setattr(research_route, "settings", SimpleNamespace(search_base_url=""))
     headers = register("nosearch")
     response = client.post("/api/v1/research/search", headers=headers,
                            json={"query": "research topic"})
