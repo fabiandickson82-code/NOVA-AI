@@ -420,3 +420,45 @@ def test_provider_uses_admin_selected_model(monkeypatch):
     assert reply == "selected"
     assert model == "llama3.2:1b"
     assert captured["model"] == "llama3.2:1b"
+
+
+
+def test_usage_ledger_records_successful_chat_and_is_private(monkeypatch):
+    async def fake_provider(_message: str, history=None):
+        return "Usage test reply", "usage-test-model"
+    monkeypatch.setattr(conversations_route, "generate_reply", fake_provider)
+    alice = register_user("usagealice")
+    bob = register_user("usagebob")
+    conversation_id = client.post("/api/v1/conversations", json={}, headers=alice).json()["id"]
+    response = client.post(
+        f"/api/v1/conversations/{conversation_id}/messages",
+        json={"message": "Track this request"}, headers=alice,
+    )
+    assert response.status_code == 200
+    own = client.get("/api/v1/admin/usage/me", headers=alice)
+    assert own.status_code == 200
+    assert own.json()["usage"]["requests"] == 1
+    assert own.json()["usage"]["total_tokens"] == 0
+    assert own.json()["metering_status"] == "awaiting_provider_token_metadata"
+    other = client.get("/api/v1/admin/usage/me", headers=bob)
+    assert other.status_code == 200
+    assert other.json()["usage"]["requests"] == 0
+
+
+def test_admin_usage_endpoint_requires_admin_and_aggregates(monkeypatch):
+    from types import SimpleNamespace
+    from app.api.routes import admin as admin_route
+    headers = register_user("usageadmin")
+    current = client.get("/api/v1/auth/me", headers=headers).json()["user"]
+    monkeypatch.setattr(admin_route, "settings", SimpleNamespace(admin_user_ids=(current["id"],), admin_emails=()))
+    member = register_user("usage_member")
+    conversation_id = client.post("/api/v1/conversations", json={}, headers=member).json()["id"]
+    async def fake_provider(_message: str, history=None):
+        return "Logged", "meter-test-model"
+    monkeypatch.setattr(conversations_route, "generate_reply", fake_provider)
+    client.post(f"/api/v1/conversations/{conversation_id}/messages", json={"message":"hello"}, headers=member)
+    summary = client.get("/api/v1/admin/usage/summary", headers=headers)
+    assert summary.status_code == 200
+    assert summary.json()["summary"]["requests"] == 1
+    assert any(row["username"] == "usage_member" and row["requests"] == 1 for row in summary.json()["users"])
+    assert client.get("/api/v1/admin/usage/summary", headers=member).status_code == 403
