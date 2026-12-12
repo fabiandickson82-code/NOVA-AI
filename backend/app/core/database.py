@@ -96,6 +96,15 @@ def initialize_database() -> None:
             );
             CREATE INDEX IF NOT EXISTS idx_documents_user_created
                 ON documents(user_id, created_at DESC);
+            CREATE TABLE IF NOT EXISTS research_sessions (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                query TEXT NOT NULL,
+                results_json TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_research_user_created
+                ON research_sessions(user_id, created_at DESC);
             CREATE TABLE IF NOT EXISTS code_files (
                 id TEXT PRIMARY KEY,
                 user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
