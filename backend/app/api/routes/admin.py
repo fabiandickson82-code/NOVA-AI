@@ -156,3 +156,39 @@ def delete_ai_model(model_id: str, admin=Depends(require_admin)):
             (admin["id"], "Deleted AI model: " + target["model_id"], datetime.now(timezone.utc).isoformat()),
         )
     return {"id": model_id, "deleted": True}
+
+
+
+@router.get("/usage/summary")
+def admin_usage_summary(_admin=Depends(require_admin)):
+    with get_connection() as connection:
+        totals = connection.execute(
+            """SELECT COUNT(*) AS requests,
+                      COALESCE(SUM(total_tokens), 0) AS total_tokens,
+                      COALESCE(SUM(estimated_cost), 0) AS estimated_cost,
+                      SUM(CASE WHEN usage_reported=1 THEN 1 ELSE 0 END) AS metered_requests
+               FROM ai_usage"""
+        ).fetchone()
+        by_user = connection.execute(
+            """SELECT u.id AS user_id, u.username, u.email,
+                      COUNT(a.id) AS requests,
+                      COALESCE(SUM(a.total_tokens), 0) AS total_tokens,
+                      COALESCE(SUM(a.estimated_cost), 0) AS estimated_cost,
+                      SUM(CASE WHEN a.usage_reported=1 THEN 1 ELSE 0 END) AS metered_requests
+               FROM users u LEFT JOIN ai_usage a ON a.user_id=u.id
+               GROUP BY u.id ORDER BY requests DESC, u.created_at DESC"""
+        ).fetchall()
+    return {"summary": dict(totals), "users": [dict(row) for row in by_user]}
+
+
+@router.get("/usage/me")
+def my_usage(user=Depends(get_current_user)):
+    with get_connection() as connection:
+        totals = connection.execute(
+            """SELECT COUNT(*) AS requests,
+                      COALESCE(SUM(total_tokens), 0) AS total_tokens,
+                      COALESCE(SUM(estimated_cost), 0) AS estimated_cost,
+                      SUM(CASE WHEN usage_reported=1 THEN 1 ELSE 0 END) AS metered_requests
+               FROM ai_usage WHERE user_id=?""", (user["id"],)
+        ).fetchone()
+    return {"usage": dict(totals), "metering_status": "awaiting_provider_token_metadata"}
