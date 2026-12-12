@@ -79,11 +79,13 @@ def register(request: Credentials):
 def login(request: Credentials):
     with get_connection() as connection:
         user = connection.execute(
-            "SELECT id, username, email, password_hash FROM users WHERE username=? COLLATE NOCASE OR email=? COLLATE NOCASE",
+            "SELECT id, username, email, password_hash, is_active FROM users WHERE username=? COLLATE NOCASE OR email=? COLLATE NOCASE",
             (request.username, request.username),
         ).fetchone()
     if user is None or not verify_password(request.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Incorrect username or password.")
+    if not user["is_active"]:
+        raise HTTPException(status_code=403, detail="This account has been suspended. Contact an administrator.")
     token, expires = create_session(user["id"])
     return {"access_token": token, "token_type": "bearer", "expires_at": expires, "user": {"id": user["id"], "username": user["username"]}}
 
