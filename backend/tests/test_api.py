@@ -375,12 +375,48 @@ def test_admin_can_register_activate_and_delete_ai_models(monkeypatch):
     assert activated.json()["is_active"] is True
     assert client.get("/api/v1/admin/models", headers=headers).json()["models"][0]["is_active"] is True
 
+    blocked_delete = client.delete(f"/api/v1/admin/models/{model_id}", headers=headers)
+    assert blocked_delete.status_code == 409
+
+    second = client.post("/api/v1/admin/models", json={"name": "Small Llama", "model_id": "llama3.2:1b"}, headers=headers)
+    assert second.status_code == 200
+    assert client.patch(f"/api/v1/admin/models/{second.json()['id']}/activate", headers=headers).status_code == 200
     deleted = client.delete(f"/api/v1/admin/models/{model_id}", headers=headers)
     assert deleted.status_code == 200
-    assert client.get("/api/v1/admin/models", headers=headers).json()["models"] == []
+    assert len(client.get("/api/v1/admin/models", headers=headers).json()["models"]) == 1
 
 
 def test_regular_user_cannot_manage_ai_models():
     headers = register_user("modelmember")
     assert client.get("/api/v1/admin/models", headers=headers).status_code == 403
     assert client.post("/api/v1/admin/models", json={"name": "No", "model_id": "nope"}, headers=headers).status_code == 403
+
+
+def test_provider_uses_admin_selected_model(monkeypatch):
+    import asyncio
+    import httpx
+    from types import SimpleNamespace
+    from app.core.database import get_connection
+    from app.providers import openai_compatible as provider
+
+    monkeypatch.setattr(provider, "settings", SimpleNamespace(
+        ai_base_url="http://127.0.0.1:11434/v1",
+        ai_api_key="",
+        ai_model="environment-default",
+    ))
+    with get_connection() as connection:
+        connection.execute(
+            "INSERT INTO ai_models (id, name, model_id, is_active, created_at) VALUES (?, ?, ?, 1, ?)",
+            ("selected-model", "Selected model", "llama3.2:1b", "2026-12-12T00:00:00+00:00"),
+        )
+    captured = {}
+
+    def handler(request):
+        import json
+        captured["model"] = json.loads(request.content)["model"]
+        return httpx.Response(200, json={"choices": [{"message": {"content": "selected"}}]})
+
+    reply, model = asyncio.run(provider.generate_reply("Hi", transport=httpx.MockTransport(handler)))
+    assert reply == "selected"
+    assert model == "llama3.2:1b"
+    assert captured["model"] == "llama3.2:1b"
