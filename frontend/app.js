@@ -89,9 +89,10 @@ function showView(view){
   pageContent.innerHTML=`
     <div class="eyebrow"><span class="live-dot"></span> NOVA WORKSPACE</div>
     <div class="welcome-row" style="margin-top:12px"><div><h1>${data.title}<span>.</span></h1><p class="subheading">${descriptions[view]}</p></div></div>
-    ${view==='chat'?chatMarkup():view==='workbench'?workbenchMarkup():placeholderMarkup(view,icons[view])}
+    ${view==='chat'?chatMarkup():view==='workbench'?workbenchMarkup():view==='settings'?settingsMarkup():placeholderMarkup(view,icons[view])}
     <footer class="footer"><span>© 2026 NOVA AI</span><span>BUILT FOR WHAT'S NEXT <i>✦</i></span></footer>`;
   if(view==='chat')wireChat();
+  if(view==='settings')loadProviderStatus();
 }
 function chatMarkup(){return `
   <section class="recent-panel" style="min-height:510px;display:flex;flex-direction:column">
@@ -110,6 +111,35 @@ function chatMarkup(){return `
     </div>
   </section>`}
 function workbenchMarkup(){return `<div class="capability-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));max-width:720px">${[['documents','▤','Document workspace','Review and understand files.'],['code','⌘','Code workspace','Plan and review software.'],['research','◎','Research workspace','Explore topics and sources.'],['chat','✳','AI conversation','Think through your next idea.']].map(x=>`<button class="cap-card" data-view="${x[0]}"><span class="cap-icon">${x[1]}</span><span class="cap-arrow">↗</span><b>${x[2]}</b><small>${x[3]}</small><span class="cap-line"></span></button>`).join('')}</div>`}
+function settingsMarkup(){return `
+  <section class="recent-panel" style="max-width:760px;padding:24px">
+    <div class="eyebrow muted">AI ENGINE CONNECTION</div>
+    <h3 style="font:600 18px var(--display);margin:10px 0">Provider status</h3>
+    <p class="subheading" style="line-height:1.7">NOVA checks its server-side AI connection. Secret keys are never displayed here.</p>
+    <div id="providerStatus" style="margin-top:20px;padding:18px;border:1px solid rgba(174,180,220,.14);border-radius:10px;background:#11121d">
+      <span class="live-dot"></span> Checking connection…
+    </div>
+    <p style="font-size:10px;color:#777990;line-height:1.7;margin-top:14px">To connect a model, configure NOVA_AI_BASE_URL, NOVA_AI_API_KEY and NOVA_AI_MODEL in the backend .env file, then restart the API.</p>
+    <button id="refreshProviderStatus" class="hero-cta" type="button" style="margin-top:12px">↻ Check again</button>
+  </section>`}
+async function loadProviderStatus(){
+  const panel=document.getElementById('providerStatus');
+  const refresh=document.getElementById('refreshProviderStatus');
+  if(!panel)return;
+  panel.textContent='Checking provider configuration…';
+  try{
+    const status=await apiRequest('/api/v1/system/provider-status');
+    panel.replaceChildren();
+    const heading=document.createElement('strong');
+    heading.textContent=status.configured?'AI provider configured':'AI provider not connected';
+    heading.style.cssText='display:block;margin-bottom:8px;color:'+(status.configured?'#83e6c5':'#f2c27d');
+    const detail=document.createElement('p');
+    detail.textContent=status.configured?'Provider: '+status.provider+' · Model: '+status.model:status.message;
+    detail.style.cssText='margin:0;color:#aaaabd;font-size:11px;line-height:1.7';
+    panel.append(heading,detail);
+  }catch(error){panel.textContent='Could not check provider: '+error.message}
+  refresh?.addEventListener('click',loadProviderStatus,{once:true});
+}
 function placeholderMarkup(view,icon){return `<section class="recent-panel" style="max-width:760px;min-height:330px;display:grid;place-items:center;text-align:center"><div><div class="empty-symbol" style="font-size:36px">${icon}</div><h3 style="font:600 18px var(--display);margin:10px 0">Coming into focus</h3><p style="max-width:390px;color:#898ba4;font-size:11px;line-height:1.7">The ${views[view].title.toLowerCase()} interface is being prepared. This section will become active when its backend capability is implemented.</p><span class="status-pending" style="font-size:9px;letter-spacing:1px">NOT CONNECTED YET</span></div></section>`}
 function wireChat(){
   const apiBase=API_BASE;
