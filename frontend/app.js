@@ -40,7 +40,7 @@ function showView(view){
 }
 function chatMarkup(){return `
   <section class="recent-panel" style="min-height:510px;display:flex;flex-direction:column">
-    <div class="panel-heading"><div><span class="eyebrow muted">PRIVATE SESSION</span><h3>New conversation</h3></div><span class="status-pending" style="font-size:9px">DEMO MODE</span></div>
+    <div class="panel-heading"><div><span class="eyebrow muted">PRIVATE SESSION</span><h3>New conversation</h3></div><span class="status-pending" style="font-size:9px">API CONNECTED</span></div>
     <div id="messages" style="flex:1;display:flex;flex-direction:column;gap:15px;padding:25px 5px;max-width:760px;width:100%;margin:0 auto">
       <div style="text-align:center;margin:auto"><div class="empty-symbol" style="font-size:35px">✳</div><b style="font:600 18px var(--display)">Where should we begin?</b><p style="color:#898ba4;font-size:11px">Ask a question or tell NOVA what you're working on.</p></div>
     </div>
