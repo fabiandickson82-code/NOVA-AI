@@ -11,7 +11,7 @@ class ProviderRequestError(Exception):
     pass
 
 
-async def generate_reply(message: str) -> tuple[str, str]:
+async def generate_reply(message: str, history: list[dict[str, str]] | None = None) -> tuple[str, str]:
     """Call an OpenAI-compatible chat completions endpoint without exposing keys to clients."""
     if not settings.ai_base_url or not settings.ai_api_key or not settings.ai_model:
         raise ProviderNotConfiguredError
@@ -20,7 +20,7 @@ async def generate_reply(message: str) -> tuple[str, str]:
     headers = {"Authorization": f"Bearer {settings.ai_api_key}"}
     payload = {
         "model": settings.ai_model,
-        "messages": [{"role": "user", "content": message}],
+        "messages": [*(history or []), {"role": "user", "content": message}],
         "temperature": 0.7,
     }
 
