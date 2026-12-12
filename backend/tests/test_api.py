@@ -192,3 +192,40 @@ def test_login_accepts_email_address():
     client.post("/api/v1/auth/register", json={"username": "mailuser", "email": "mailuser@example.com", "password": "strong-pass-123"})
     response = client.post("/api/v1/auth/login", json={"username": "mailuser@example.com", "password": "strong-pass-123"})
     assert response.status_code == 200
+
+
+def test_admin_can_suspend_and_reactivate_regular_user(monkeypatch):
+    from types import SimpleNamespace
+    from app.api.routes import admin as admin_route
+
+    admin_headers = register_user("owner", "owner@example.com")
+    admin_user = client.get("/api/v1/auth/me", headers=admin_headers).json()["user"]
+    monkeypatch.setattr(admin_route, "settings", SimpleNamespace(admin_user_ids=(admin_user["id"],), admin_emails=()))
+    user_headers = register_user("member", "member@example.com")
+    member = client.get("/api/v1/auth/me", headers=user_headers).json()["user"]
+
+    suspended = client.patch(f"/api/v1/admin/users/{member['id']}/status", json={"is_active": False}, headers=admin_headers)
+    assert suspended.status_code == 200
+    assert suspended.json()["is_active"] is False
+    assert client.get("/api/v1/auth/me", headers=user_headers).status_code == 401
+    login = client.post("/api/v1/auth/login", json={"username": "member", "password": "long-test-pass-123"})
+    assert login.status_code == 403
+
+    reactivated = client.patch(f"/api/v1/admin/users/{member['id']}/status", json={"is_active": True}, headers=admin_headers)
+    assert reactivated.status_code == 200
+    assert client.post("/api/v1/auth/login", json={"username": "member", "password": "long-test-pass-123"}).status_code == 200
+
+
+def test_admin_cannot_suspend_self_or_another_admin(monkeypatch):
+    from types import SimpleNamespace
+    from app.api.routes import admin as admin_route
+
+    admin_headers = register_user("owner", "owner@example.com")
+    admin_user = client.get("/api/v1/auth/me", headers=admin_headers).json()["user"]
+    monkeypatch.setattr(admin_route, "settings", SimpleNamespace(admin_user_ids=(admin_user["id"],), admin_emails=()))
+    assert client.patch(f"/api/v1/admin/users/{admin_user['id']}/status", json={"is_active": False}, headers=admin_headers).status_code == 400
+
+    second_admin = register_user("secondadmin", "second@example.com")
+    second = client.get("/api/v1/auth/me", headers=second_admin).json()["user"]
+    monkeypatch.setattr(admin_route, "settings", SimpleNamespace(admin_user_ids=(admin_user["id"], second["id"]), admin_emails=()))
+    assert client.patch(f"/api/v1/admin/users/{second['id']}/status", json={"is_active": False}, headers=admin_headers).status_code == 403
