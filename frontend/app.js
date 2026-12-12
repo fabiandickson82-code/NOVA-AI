@@ -258,7 +258,7 @@ async function loadAdminUsage(){
       card.append(small,strong);metrics.append(card);
     });
     panel.append(metrics);
-    const note=document.createElement('p');note.textContent='Token totals and costs are shown only when the AI provider reports authoritative usage. Current requests are logged, but provider token metering and pricing are not yet configured.';note.style.cssText='font-size:10px;line-height:1.6;color:#999ab0;margin:8px 0 14px';panel.append(note);
+    const note=document.createElement('p');note.textContent='Token totals appear when the AI provider returns authoritative usage metadata. Providers that omit usage remain unmetered; per-model pricing is not configured yet.';note.style.cssText='font-size:10px;line-height:1.6;color:#999ab0;margin:8px 0 14px';panel.append(note);
     const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
     const head=document.createElement('tr');['User','Requests','Reported tokens','Metered'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:10px;border-bottom:1px solid var(--line);color:#aaa';head.append(th)});
     const thead=document.createElement('thead');thead.append(head);table.append(thead);
