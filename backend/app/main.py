@@ -9,6 +9,7 @@ from app.api.routes.chat import router as chat_router
 from app.api.routes.conversations import router as conversations_router
 from app.api.routes.system import router as system_router
 from app.api.routes.usage import router as usage_router
+from app.api.routes.subscriptions import router as subscriptions_router
 from app.core.config import settings
 from app.core.database import initialize_database
 
@@ -30,7 +31,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=list(settings.allowed_origins),
     allow_credentials=False,
-    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
     allow_headers=["Content-Type", "Authorization"],
 )
 
@@ -40,6 +41,7 @@ app.include_router(chat_router, prefix=settings.api_prefix)
 app.include_router(conversations_router, prefix=settings.api_prefix)
 app.include_router(system_router, prefix=settings.api_prefix)
 app.include_router(usage_router, prefix=settings.api_prefix)
+app.include_router(subscriptions_router, prefix=settings.api_prefix)
 
 
 @app.get("/health", tags=["system"])
