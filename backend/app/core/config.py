@@ -14,6 +14,7 @@ class Settings:
     ai_base_url: str = os.getenv("NOVA_AI_BASE_URL", "").rstrip("/")
     ai_api_key: str = os.getenv("NOVA_AI_API_KEY", "")
     ai_model: str = os.getenv("NOVA_AI_MODEL", "")
+    search_base_url: str = os.getenv("NOVA_SEARCH_BASE_URL", "").rstrip("/")
     admin_user_ids: tuple[str, ...] = tuple(item.strip() for item in os.getenv("NOVA_ADMIN_USER_IDS", "").split(",") if item.strip())
     admin_emails: tuple[str, ...] = tuple(item.strip().lower() for item in os.getenv("NOVA_ADMIN_EMAILS", "").split(",") if item.strip())
     allowed_origins: tuple[str, ...] = tuple(
