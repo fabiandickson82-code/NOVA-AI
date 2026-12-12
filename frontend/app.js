@@ -183,7 +183,8 @@ async function loadAdminOverview(){
       const count=document.createElement('b');count.textContent=String(value);count.style.cssText='display:block;font:600 26px var(--display);margin-top:12px;color:#b9a5ff';
       card.append(name,count);metrics.append(card);
     });
-    users.replaceChildren();\n    await loadAdminUsage();
+    users.replaceChildren();
+    await loadAdminUsage();
     const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
     const head=document.createElement('tr');
     ['Username','Email','Account','Created','Action'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:12px;border-bottom:1px solid var(--line);color:#aaa';head.append(th)});
