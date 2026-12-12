@@ -1,6 +1,6 @@
 # NOVA AI Backend
 
-FastAPI service for NOVA AI. The first API milestone includes health reporting and a server-side OpenAI-compatible chat adapter.
+FastAPI service for NOVA AI. The current API includes health reporting, a server-side OpenAI-compatible chat adapter, and SQLite-backed conversation history.
 
 ## Requirements
 
@@ -49,7 +49,7 @@ Open `http://127.0.0.1:5173`.
 ## Endpoints
 
 - `GET /health` — process health.
-- `POST /api/v1/chat` — accepts `{"message":"..."}` and returns `{"reply":"...","model":"..."}`.
+- `POST /api/v1/chat` — stateless compatibility endpoint.\n- `POST /api/v1/conversations` — create a conversation.\n- `GET /api/v1/conversations` — list saved conversations.\n- `GET /api/v1/conversations/{id}` — retrieve a conversation and its messages.\n- `POST /api/v1/conversations/{id}/messages` — send a message, include up to the last 20 saved messages as model context, and persist the user/assistant exchange.
 
 The browser sends chat messages to the local API. Provider credentials are read only by the backend. Without provider configuration, chat returns HTTP 503 rather than inventing an AI response.
 
@@ -66,4 +66,4 @@ The GitHub Actions workflow runs these tests on backend changes.
 
 ## Current limitations
 
-No authentication, conversation persistence, rate limiting, user quotas, streaming, or production deployment is included in this first backend milestone. Do not expose this development server publicly.
+SQLite conversation persistence is enabled by default at `backend/nova.db`; set `NOVA_DATABASE_PATH` to choose another location. This is currently a single-workspace development prototype: authentication and per-user access isolation are not implemented. Also not implemented: rate limiting, user quotas, streaming, backups, or production deployment. Do not expose this development server publicly.
