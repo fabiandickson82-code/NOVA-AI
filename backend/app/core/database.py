@@ -105,6 +105,19 @@ def initialize_database() -> None:
             );
             CREATE INDEX IF NOT EXISTS idx_research_user_created
                 ON research_sessions(user_id, created_at DESC);
+            CREATE TABLE IF NOT EXISTS memories (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                title TEXT NOT NULL,
+                content TEXT NOT NULL,
+                category TEXT NOT NULL DEFAULT 'general',
+                tags_json TEXT NOT NULL DEFAULT '[]',
+                is_pinned INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_memories_user_updated
+                ON memories(user_id, is_pinned DESC, updated_at DESC);
             CREATE TABLE IF NOT EXISTS code_files (
                 id TEXT PRIMARY KEY,
                 user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
