@@ -16,7 +16,7 @@
 
 | # | Required item | Status | What will count as completion |
 |---|---|---|---|
-| 1 | Confirm requirements, target users, goals, and Version 1.0 scope | IN PROGRESS | Product requirements document with user types, use cases, exclusions, and owner approval |
+| 1 | Confirm requirements, target users, goals, and Version 1.0 scope | DRAFT CREATED — OWNER REVIEW REQUIRED | `docs/PRODUCT_REQUIREMENTS.md` committed; owner approval still outstanding |
 | 2 | Approve wireframes and core navigation flows | PENDING OWNER REVIEW | Owner approval recorded; revisions documented if requested |
 | 3 | Define system architecture and component boundaries | DRAFT — OWNER REVIEW | Architecture document showing frontend, backend, database, AI provider adapters, integrations, trust boundaries, and data flow |
 | 4 | Select technology stack and document trade-offs | NOT STARTED | Decision record for frontend, backend, database, deployment approach, test tooling, and reasons for choices |
@@ -47,8 +47,8 @@
 
 ## Working sequence
 
-1. Complete and approve requirements + wireframes.
-2. Write and review the architecture.
+1. Review and approve `docs/PRODUCT_REQUIREMENTS.md` and the wireframes.
+2. Review and approve the architecture and component boundaries.
 3. Choose the stack with cost and free-tier constraints in mind.
 4. Confirm repository workflow and create the project structure.
 5. Add environment/security conventions and quality checks.
