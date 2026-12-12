@@ -3,7 +3,7 @@
 **Your Intelligent AI Assistant**  
 Version: 1.0  
 Architecture: Hybrid AI System  
-Project status: Stage 1 — Project Foundation in progress
+Project status: Frontend foundation started — Stage 1 gates remain open
 
 NOVA AI is a planned intelligent assistant with chat, document understanding, coding help, memory, image understanding, voice, web research, administration, and subscription capabilities.
 
