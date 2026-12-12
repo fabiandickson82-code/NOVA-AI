@@ -73,7 +73,7 @@ def test_auth_register_login_me_and_logout():
 
 
 def test_auth_rejects_duplicate_username_and_weak_password():
-    payload = {"username": "alice", "password": "strong-pass-123"}
+    payload = {"username": "alice", "email": "alice@example.com", "password": "strong-pass-123"}
     assert client.post("/api/v1/auth/register", json=payload).status_code == 200
     assert client.post("/api/v1/auth/register", json=payload).status_code == 409
     assert client.post("/api/v1/auth/register", json={"username": "bob", "email": "bob@example.com", "password": "short"}).status_code == 422
