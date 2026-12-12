@@ -15,6 +15,7 @@ from app.providers.openai_compatible import (
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 MAX_DOCUMENT_BYTES = 1_048_576
+MAX_ANALYSIS_CHARS = 30_000
 ALLOWED_EXTENSIONS = {".txt", ".md", ".csv", ".json"}
 
 
