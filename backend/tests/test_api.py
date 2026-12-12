@@ -69,7 +69,8 @@ def test_conversation_create_list_and_retrieve():
 
 
 def test_conversation_message_is_persisted(monkeypatch):
-    async def fake_provider(_message: str):
+    async def fake_provider(_message: str, history=None):
+        assert history == []
         return "Stored reply", "test-model"
 
     monkeypatch.setattr(conversations_route, "generate_reply", fake_provider)
