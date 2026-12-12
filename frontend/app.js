@@ -95,11 +95,12 @@ function showView(view){
   pageContent.innerHTML=`
     <div class="eyebrow"><span class="live-dot"></span> NOVA WORKSPACE</div>
     <div class="welcome-row" style="margin-top:12px"><div><h1>${data.title}<span>.</span></h1><p class="subheading">${descriptions[view]}</p></div></div>
-    ${view==='chat'?chatMarkup():view==='documents'?documentsMarkup():view==='code'?codeStudioMarkup():view==='workbench'?workbenchMarkup():view==='settings'?settingsMarkup():view==='admin'?adminMarkup():placeholderMarkup(view,icons[view])}
+    ${view==='chat'?chatMarkup():view==='documents'?documentsMarkup():view==='code'?codeStudioMarkup():view==='research'?researchMarkup():view==='workbench'?workbenchMarkup():view==='settings'?settingsMarkup():view==='admin'?adminMarkup():placeholderMarkup(view,icons[view])}
     <footer class="footer"><span>© 2026 NOVA AI</span><span>BUILT FOR WHAT'S NEXT <i>✦</i></span></footer>`;
   if(view==='chat')wireChat();
   if(view==='documents')wireDocuments();
   if(view==='code')wireCodeStudio();
+  if(view==='research')wireResearch();
   if(view==='settings')loadProviderStatus();
   if(view==='admin')loadAdminOverview();
 }
@@ -538,6 +539,29 @@ async function wireCodeStudio(){
   document.getElementById('codeExplain').addEventListener('click',()=>assist('explain'));document.getElementById('codeReview').addEventListener('click',()=>assist('review'));document.getElementById('codeFix').addEventListener('click',()=>assist('fix'));
   document.getElementById('codeDelete').addEventListener('click',async()=>{if(!activeId){status.textContent='Save the file before deleting.';return}if(!confirm('Delete '+filename.value+'?'))return;try{await request('/api/v1/code/files/'+encodeURIComponent(activeId),{method:'DELETE'});activeId=null;filename.value='';editor.value='';status.textContent='File deleted.';await refresh()}catch(error){status.textContent='Delete failed: '+error.message}});
   await refresh();
+}
+
+
+function researchMarkup(){return `
+  <section class="recent-panel" style="padding:22px;max-width:1000px">
+    <div class="eyebrow muted">NOVA RESEARCH ENGINE</div><h3 style="font:600 20px var(--display);margin:10px 0">Explore with evidence.</h3>
+    <p class="subheading" style="line-height:1.7">Search trusted web results through your configured SearXNG service, save findings and ask NOVA to synthesize them.</p>
+    <form id="researchForm" style="display:flex;gap:8px;margin:20px 0"><input id="researchQuery" required minlength="3" maxlength="500" placeholder="What do you want to research?" style="flex:1;min-width:0;padding:13px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"><select id="researchLimit" style="padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"><option value="5">5 results</option><option value="10">10 results</option></select><button class="hero-cta" type="submit">Search ↗</button></form>
+    <div id="researchStatus" role="status" style="font-size:10px;color:#aaaabd;margin:10px 0">Research search needs NOVA_SEARCH_BASE_URL pointing to a trusted SearXNG instance.</div>
+    <div id="researchResults" style="display:grid;gap:10px"></div>
+    <div id="researchSummary" style="white-space:pre-wrap;line-height:1.7;font-size:11px;color:#d2cfe4;margin-top:14px"></div>
+    <div class="panel-heading" style="margin-top:28px"><div><span class="eyebrow muted">YOUR RESEARCH</span><h3>Recent searches</h3></div><button id="refreshResearch" class="hero-cta" type="button">↻ Refresh</button></div>
+    <div id="researchHistory" style="display:grid;gap:7px;margin-top:10px">Loading history…</div>
+  </section>`}
+async function wireResearch(){
+  const results=document.getElementById('researchResults'),status=document.getElementById('researchStatus'),summary=document.getElementById('researchSummary'),history=document.getElementById('researchHistory');
+  let activeResearch=null;
+  async function request(path,options={}){const response=await fetch(API_BASE+path,{...options,headers:{'Content-Type':'application/json',...(authToken()?{Authorization:'Bearer '+authToken()}:{}),...(options.headers||{})}});const data=await response.json().catch(()=>({detail:'Unreadable API response'}));if(!response.ok)throw new Error(data.detail||'Request failed');return data}
+  function renderResults(items){results.replaceChildren();if(!items.length){results.textContent='No usable search results were returned.';return}items.forEach(item=>{const card=document.createElement('article');card.style.cssText='padding:14px;border:1px solid rgba(174,180,220,.14);border-radius:9px;background:#11121d';const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.title;link.style.cssText='color:#c5b5ff;font-weight:600;font-size:12px';const snippet=document.createElement('p');snippet.textContent=item.snippet||'No snippet supplied.';snippet.style.cssText='color:#aaaabd;font-size:10px;line-height:1.7;margin:8px 0';const source=document.createElement('small');source.textContent=item.source;source.style.color='#777990';card.append(link,snippet,source);results.append(card)})}
+  async function loadHistory(){try{const data=await request('/api/v1/research/history');history.replaceChildren();if(!data.research.length){history.textContent='No saved research yet.';return}data.research.forEach(item=>{const button=document.createElement('button');button.type='button';button.textContent=item.query+' · '+new Date(item.created_at).toLocaleDateString();button.style.cssText='text-align:left;padding:10px;border:1px solid rgba(174,180,220,.12);border-radius:8px;background:transparent;color:#d5d2e8;font-size:10px';button.addEventListener('click',async()=>{try{const record=await request('/api/v1/research/'+encodeURIComponent(item.id));activeResearch=item.id;document.getElementById('researchQuery').value=record.query;renderResults(record.results);summary.textContent='';status.textContent=record.results.length+' saved sources loaded.';addSummaryButton()}catch(error){status.textContent=error.message}});history.append(button)})}catch(error){history.textContent='History unavailable: '+error.message}}
+  function addSummaryButton(){let button=document.getElementById('researchSummarize');if(button)return;button=document.createElement('button');button.id='researchSummarize';button.type='button';button.className='hero-cta';button.textContent='✳ Synthesize with NOVA';button.style.marginTop='12px';button.addEventListener('click',async()=>{if(!activeResearch)return;button.disabled=true;summary.textContent='NOVA is synthesizing the sources…';try{const data=await request('/api/v1/research/'+encodeURIComponent(activeResearch)+'/summarize',{method:'POST'});summary.textContent=data.summary+'\\n\\nMODEL · '+data.model}catch(error){summary.textContent='Synthesis unavailable: '+error.message}finally{button.disabled=false}});results.after(button)}
+  document.getElementById('researchForm').addEventListener('submit',async event=>{event.preventDefault();const button=event.currentTarget.querySelector('button[type=submit]');button.disabled=true;status.textContent='Searching…';summary.textContent='';try{const data=await request('/api/v1/research/search',{method:'POST',body:JSON.stringify({query:document.getElementById('researchQuery').value.trim(),limit:Number(document.getElementById('researchLimit').value)})});activeResearch=data.id;renderResults(data.results);status.textContent=data.result_count+' sources saved for this research.';addSummaryButton();await loadHistory()}catch(error){status.textContent='Search failed: '+error.message;results.replaceChildren()}finally{button.disabled=false}});
+  document.getElementById('refreshResearch').addEventListener('click',loadHistory);await loadHistory();
 }
 
 function placeholderMarkup(view,icon){return `<section class="recent-panel" style="max-width:760px;min-height:330px;display:grid;place-items:center;text-align:center"><div><div class="empty-symbol" style="font-size:36px">${icon}</div><h3 style="font:600 18px var(--display);margin:10px 0">Coming into focus</h3><p style="max-width:390px;color:#898ba4;font-size:11px;line-height:1.7">The ${views[view].title.toLowerCase()} interface is being prepared. This section will become active when its backend capability is implemented.</p><span class="status-pending" style="font-size:9px;letter-spacing:1px">NOT CONNECTED YET</span></div></section>`}
