@@ -5,7 +5,7 @@ FastAPI service for NOVA AI. The current API includes health reporting, a server
 ## Requirements
 
 - Python 3.10+
-- An API key and model endpoint from an OpenAI-compatible provider for live AI replies.
+- A local Ollama installation or an OpenAI-compatible hosted provider for live AI replies.
 
 ## Run locally
 
@@ -24,8 +24,20 @@ pip install -r backend/requirements.txt
 Copy `backend/.env.example` to `backend/.env`, then set the provider environment variables there (never commit real keys):
 
 - `NOVA_AI_BASE_URL`: provider API base URL, for example the provider's documented OpenAI-compatible base URL.
-- `NOVA_AI_API_KEY`: private API key.
+- `NOVA_AI_API_KEY`: private API key; optional for local Ollama.
 - `NOVA_AI_MODEL`: model identifier supported by that provider.
+
+### Free local AI with Ollama
+
+NOVA can connect to Ollama on the same computer without a paid API key. Install Ollama on the computer that will run the backend, download a model (for example `ollama pull llama3.2`), then set:
+
+```env
+NOVA_AI_BASE_URL=http://127.0.0.1:11434/v1
+NOVA_AI_API_KEY=
+NOVA_AI_MODEL=llama3.2
+```
+
+Start Ollama and the NOVA backend on that same computer. The model runs on that computer, so speed depends on its RAM/CPU/GPU. `127.0.0.1` on a phone or hosted server refers to that device/server, not the computer running Ollama. For a remotely hosted NOVA backend, use a securely reachable provider endpoint; do not expose Ollama directly to the public internet.
 - `NOVA_ALLOWED_ORIGINS`: comma-separated trusted frontend origins.
 
 Start the API:
