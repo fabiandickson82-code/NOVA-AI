@@ -16,7 +16,7 @@ async def generate_reply(
     history: list[dict[str, str]] | None = None,
     *,
     transport: httpx.AsyncBaseTransport | None = None,
-) -> tuple[str, str]:
+) -> tuple[str, str, dict[str, int] | None]:
     """Call a hosted or local OpenAI-compatible endpoint; optional credentials stay server-side."""
     base_url = settings.ai_base_url.rstrip("/")
     if not base_url or not settings.ai_model:
@@ -63,7 +63,17 @@ async def generate_reply(
         reply = data["choices"][0]["message"]["content"]
         if not isinstance(reply, str) or not reply.strip():
             raise ProviderRequestError
-        return reply.strip(), selected_model
+        raw_usage = data.get("usage")
+        usage = None
+        if isinstance(raw_usage, dict):
+            parsed = {}
+            for source_key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+                value = raw_usage.get(source_key)
+                if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+                    parsed[source_key] = value
+            if parsed:
+                usage = parsed
+        return reply.strip(), selected_model, usage
     except ProviderRequestError:
         raise
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
