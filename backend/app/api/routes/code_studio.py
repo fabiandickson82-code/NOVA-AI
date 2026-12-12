@@ -22,7 +22,9 @@ def now():
 
 
 def validate_filename(filename: str) -> str:
-    clean = filename.replace("\\", "/").split("/")[-1].strip()
+    if "/" in filename or chr(92) in filename:
+        raise HTTPException(status_code=415, detail="Path separators are not allowed in file names.")
+    clean = filename.strip()
     if not clean or clean in {".", ".."} or PurePosixPath(clean).suffix.lower() not in ALLOWED_EXTENSIONS:
         raise HTTPException(status_code=415, detail="Unsupported file. Allowed: PY, JS, TS, JSX, TSX, HTML, CSS, JSON, MD, SQL and SH.")
     if len(clean) > 120:
