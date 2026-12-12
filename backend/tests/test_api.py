@@ -229,3 +229,22 @@ def test_admin_cannot_suspend_self_or_another_admin(monkeypatch):
     second = client.get("/api/v1/auth/me", headers=second_admin).json()["user"]
     monkeypatch.setattr(admin_route, "settings", SimpleNamespace(admin_user_ids=(admin_user["id"], second["id"]), admin_emails=()))
     assert client.patch(f"/api/v1/admin/users/{second['id']}/status", json={"is_active": False}, headers=admin_headers).status_code == 403
+
+
+def test_admin_account_changes_are_recorded_in_audit_log(monkeypatch):
+    from types import SimpleNamespace
+    from app.api.routes import admin as admin_route
+
+    admin_headers = register_user("auditowner", "auditowner@example.com")
+    admin_user = client.get("/api/v1/auth/me", headers=admin_headers).json()["user"]
+    monkeypatch.setattr(admin_route, "settings", SimpleNamespace(admin_user_ids=(admin_user["id"],), admin_emails=()))
+    member_headers = register_user("auditmember", "auditmember@example.com")
+    member = client.get("/api/v1/auth/me", headers=member_headers).json()["user"]
+
+    changed = client.patch(f"/api/v1/admin/users/{member['id']}/status", json={"is_active": False}, headers=admin_headers)
+    assert changed.status_code == 200
+    audit = client.get("/api/v1/admin/audit", headers=admin_headers)
+    assert audit.status_code == 200
+    assert audit.json()["events"][0]["action"] == "user_suspended"
+    assert audit.json()["events"][0]["admin_username"] == "auditowner"
+    assert audit.json()["events"][0]["target_username"] == "auditmember"
