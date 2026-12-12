@@ -174,10 +174,24 @@ async function loadAdminOverview(){
     users.replaceChildren();
     const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
     const head=document.createElement('tr');
-    ['Username','User ID','Created'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:12px;border-bottom:1px solid var(--line);color:#aaa';head.append(th)});
+    ['Username','Email','Account','Created','Action'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:12px;border-bottom:1px solid var(--line);color:#aaa';head.append(th)});
     const thead=document.createElement('thead');thead.append(head);table.append(thead);
     const body=document.createElement('tbody');
-    data.users.forEach(user=>{const tr=document.createElement('tr');[user.username,user.id,user.created_at].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:12px;border-bottom:1px solid rgba(174,180,220,.08);color:#ddd';tr.append(td)});body.append(tr)});
+    data.users.forEach(user=>{
+      const tr=document.createElement('tr');
+      [user.username,user.email||'—',user.is_active?'Active':'Suspended',user.created_at].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:12px;border-bottom:1px solid rgba(174,180,220,.08);color:#ddd';tr.append(td)});
+      const actionCell=document.createElement('td');
+      const action=document.createElement('button');action.type='button';action.textContent=user.is_active?'Suspend':'Activate';action.className='hero-cta';action.style.cssText='padding:7px 10px;font-size:10px';
+      action.disabled=user.id===data.current_admin_id||user.is_admin===true;
+      action.addEventListener('click',async()=>{
+        action.disabled=true;
+        try{
+          await apiRequest('/api/v1/admin/users/'+encodeURIComponent(user.id)+'/status',{method:'PATCH',body:JSON.stringify({is_active:!user.is_active})});
+          await loadAdminOverview();
+        }catch(error){notify('Could not update account: '+error.message);action.disabled=false}
+      });
+      actionCell.append(action);tr.append(actionCell);body.append(tr);
+    });
     table.append(body);users.append(table);
     if(!data.users.length)users.textContent='No users registered yet.';
   }catch(error){metrics.textContent='Admin data unavailable: '+error.message;users.textContent='Access denied or API unavailable.'}
