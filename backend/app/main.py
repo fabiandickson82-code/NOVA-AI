@@ -8,6 +8,7 @@ from app.api.routes.admin import router as admin_router
 from app.api.routes.chat import router as chat_router
 from app.api.routes.conversations import router as conversations_router
 from app.api.routes.system import router as system_router
+from app.api.routes.usage import router as usage_router
 from app.core.config import settings
 from app.core.database import initialize_database
 
@@ -38,6 +39,7 @@ app.include_router(admin_router, prefix=settings.api_prefix)
 app.include_router(chat_router, prefix=settings.api_prefix)
 app.include_router(conversations_router, prefix=settings.api_prefix)
 app.include_router(system_router, prefix=settings.api_prefix)
+app.include_router(usage_router, prefix=settings.api_prefix)
 
 
 @app.get("/health", tags=["system"])
