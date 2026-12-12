@@ -1,9 +1,10 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
+from app.core.auth import get_current_user
 from app.core.database import get_connection
 from app.providers.openai_compatible import (
     ProviderNotConfiguredError,
@@ -35,35 +36,36 @@ class MessageRequest(BaseModel):
 
 
 @router.post("")
-def create_conversation(request: CreateConversationRequest):
+def create_conversation(request: CreateConversationRequest, user=Depends(get_current_user)):
     conversation_id = str(uuid4())
     timestamp = now()
     with get_connection() as connection:
         connection.execute(
-            "INSERT INTO conversations (id, title, created_at, updated_at) VALUES (?, ?, ?, ?)",
-            (conversation_id, request.title.strip() or "New conversation", timestamp, timestamp),
+            "INSERT INTO conversations (id, user_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+            (conversation_id, user["id"], request.title.strip() or "New conversation", timestamp, timestamp),
         )
     return {"id": conversation_id, "title": request.title, "created_at": timestamp, "updated_at": timestamp}
 
 
 @router.get("")
-def list_conversations():
+def list_conversations(user=Depends(get_current_user)):
     with get_connection() as connection:
         rows = connection.execute(
             """SELECT c.id, c.title, c.created_at, c.updated_at,
                       (SELECT content FROM messages m WHERE m.conversation_id=c.id
                        ORDER BY m.id DESC LIMIT 1) AS last_message
-               FROM conversations c ORDER BY c.updated_at DESC"""
+               FROM conversations c WHERE c.user_id=? ORDER BY c.updated_at DESC""",
+            (user["id"],),
         ).fetchall()
     return {"conversations": [dict(row) for row in rows]}
 
 
 @router.get("/{conversation_id}")
-def get_conversation(conversation_id: str):
+def get_conversation(conversation_id: str, user=Depends(get_current_user)):
     with get_connection() as connection:
         conversation = connection.execute(
-            "SELECT id, title, created_at, updated_at FROM conversations WHERE id=?",
-            (conversation_id,),
+            "SELECT id, title, created_at, updated_at FROM conversations WHERE id=? AND user_id=?",
+            (conversation_id, user["id"]),
         ).fetchone()
         if conversation is None:
             raise HTTPException(status_code=404, detail="Conversation not found.")
@@ -75,10 +77,10 @@ def get_conversation(conversation_id: str):
 
 
 @router.post("/{conversation_id}/messages")
-async def add_message(conversation_id: str, request: MessageRequest):
+async def add_message(conversation_id: str, request: MessageRequest, user=Depends(get_current_user)):
     with get_connection() as connection:
         exists = connection.execute(
-            "SELECT id, title FROM conversations WHERE id=?", (conversation_id,)
+            "SELECT id, title FROM conversations WHERE id=? AND user_id=?", (conversation_id, user["id"])
         ).fetchone()
     if exists is None:
         raise HTTPException(status_code=404, detail="Conversation not found.")
