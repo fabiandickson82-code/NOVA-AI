@@ -5,9 +5,10 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field, field_validator
 
-from app.core.auth import create_session, get_current_user, hash_token
+from app.core.auth import bearer, create_session, get_current_user, hash_token
 from app.core.database import get_connection
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
@@ -79,6 +80,13 @@ def me(user=Depends(get_current_user)):
 
 
 @router.post("/logout")
-def logout(user=Depends(get_current_user), credentials=Depends(__import__("fastapi.security", fromlist=["HTTPAuthorizationCredentials"]).HTTPAuthorizationCredentials)):
-    # Session deletion is handled by token hash after authentication.
+def logout(
+    user=Depends(get_current_user),
+    credentials: HTTPAuthorizationCredentials = Depends(bearer),
+):
+    with get_connection() as connection:
+        connection.execute(
+            "DELETE FROM sessions WHERE token_hash=?",
+            (hash_token(credentials.credentials),),
+        )
     return {"status": "signed_out"}
