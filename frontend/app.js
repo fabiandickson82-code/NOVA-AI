@@ -157,6 +157,14 @@ function adminMarkup(){return `
     </div>
     <div class="panel-heading" style="margin-top:26px"><div><span class="eyebrow muted">USAGE & COST CONTROL</span><h3>AI consumption ledger</h3></div></div>
     <div id="adminUsage" style="margin:12px 0 24px">Loading usage records…</div>
+    <div class="panel-heading"><div><span class="eyebrow muted">MODEL PRICING</span><h3>Token rates · TSh per 1M tokens</h3></div></div>
+    <form id="modelPricingForm" style="display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:8px;margin:12px 0">
+      <input id="pricingModelId" required maxlength="160" placeholder="Exact model ID" style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
+      <input id="pricingInputRate" required type="number" min="0" step="any" placeholder="Input / 1M" style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
+      <input id="pricingOutputRate" required type="number" min="0" step="any" placeholder="Output / 1M" style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
+      <button class="hero-cta" type="submit">Save rates</button>
+    </form>
+    <div id="adminPricing" style="overflow:auto;margin:8px 0 24px">Loading model rates…</div>
     <div class="panel-heading"><div><span class="eyebrow muted">USER MANAGEMENT</span><h3>Latest registered users</h3></div><button id="refreshAdmin" class="hero-cta" type="button">↻ Refresh</button></div>
     <div id="adminUsers" style="overflow:auto;margin-top:12px">Loading users…</div>
     <div class="panel-heading" style="margin-top:28px"><div><span class="eyebrow muted">AI ENGINE</span><h3>Model management</h3></div></div>
@@ -185,6 +193,7 @@ async function loadAdminOverview(){
     });
     users.replaceChildren();
     await loadAdminUsage();
+    await loadAdminPricing();
     const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
     const head=document.createElement('tr');
     ['Username','Email','Account','Created','Action'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:12px;border-bottom:1px solid var(--line);color:#aaa';head.append(th)});
@@ -267,6 +276,41 @@ async function loadAdminUsage(){
     table.append(body);panel.append(table);
     if(!(result.users||[]).length){const empty=document.createElement('small');empty.textContent='No AI usage recorded yet.';panel.append(empty)}
   }catch(error){panel.textContent='Usage ledger unavailable: '+error.message}
+}
+
+
+async function loadAdminPricing(){
+  const panel=document.getElementById('adminPricing');
+  if(!panel)return;
+  try{
+    const result=await apiRequest('/api/v1/admin/pricing');
+    panel.replaceChildren();
+    const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
+    const head=document.createElement('tr');
+    ['Model ID','Input / 1M tokens','Output / 1M tokens','Currency'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:10px;border-bottom:1px solid var(--line);color:#aaa';head.append(th)});
+    const thead=document.createElement('thead');thead.append(head);table.append(thead);
+    const body=document.createElement('tbody');
+    (result.pricing||[]).forEach(rate=>{const tr=document.createElement('tr');[rate.model_id,Number(rate.input_cost_per_1m).toLocaleString(),Number(rate.output_cost_per_1m).toLocaleString(),rate.currency].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:10px;border-bottom:1px solid rgba(174,180,220,.08);color:#ddd';tr.append(td)});body.append(tr)});
+    table.append(body);panel.append(table);
+    if(!(result.pricing||[]).length){panel.textContent='No token rates configured. Add the exact provider model ID and its published rates above.'}
+    const form=document.getElementById('modelPricingForm');
+    if(form&&!form.dataset.wired){
+      form.dataset.wired='true';
+      form.addEventListener('submit',async event=>{
+        event.preventDefault();
+        const button=form.querySelector('button[type="submit"]');button.disabled=true;
+        try{
+          const model=encodeURIComponent(document.getElementById('pricingModelId').value.trim());
+          await apiRequest('/api/v1/admin/pricing/'+model,{method:'PUT',body:JSON.stringify({
+            input_cost_per_1m:Number(document.getElementById('pricingInputRate').value),
+            output_cost_per_1m:Number(document.getElementById('pricingOutputRate').value)
+          })});
+          form.reset();notify('Token rates saved in TSh');await loadAdminPricing();
+        }catch(error){notify('Could not save token rates: '+error.message)}
+        finally{button.disabled=false}
+      });
+    }
+  }catch(error){panel.textContent='Model pricing unavailable: '+error.message}
 }
 
 async function loadAdminModels(){
