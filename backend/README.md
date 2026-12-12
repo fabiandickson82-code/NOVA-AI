@@ -94,3 +94,13 @@ Authenticated document endpoints are available under `/api/v1/documents`:
 - `POST /api/v1/documents/{document_id}/ask` — ask the configured AI provider about a stored document.
 
 Uploads are limited to 1 MiB each. JSON files are validated before storage. Document records are scoped to their owner; other users cannot list, analyze or delete them. AI analysis includes at most the first 30,000 characters of a document to keep provider requests bounded. The provider must be configured for document questions; uploads and listing work without a live model.
+
+## Supported document formats
+
+The authenticated document workspace accepts UTF-8 TXT, Markdown, CSV and JSON, plus PDF, DOCX and XLSX. Each upload is limited to 1 MiB. PDF text extraction does not perform OCR; scanned image-only PDFs may return a no-readable-text error. Password-protected PDFs are rejected. DOCX paragraphs and tables and XLSX worksheet cell values are extracted; macros and formulas are not executed (cached cell values are read).
+
+- `POST /api/v1/documents/{document_id}/summarize` — generate an AI summary.
+- `POST /api/v1/documents/ask-multiple` — ask one question across 1–10 owned documents using JSON fields `document_ids` and `question`.
+
+Analysis context is capped at 30,000 characters across the selected documents. A configured server-side AI provider is required for summaries and questions.
+
