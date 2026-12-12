@@ -80,6 +80,12 @@ pytest -q
 
 The GitHub Actions workflow runs these tests on backend changes.
 
+## Production security baseline
+
+The API adds browser security headers (`nosniff`, frame denial, referrer policy and a restrictive permissions policy), HTTPS HSTS when served directly over HTTPS, and throttles repeated failed login attempts (10 per client IP per 60-second window). Set `NOVA_ALLOWED_HOSTS` to a comma-separated list of production hostnames to enable host-header validation. Leave it empty only for local development.
+
+The failed-login limiter is process-local and resets on restart; it is a basic single-process safeguard, not a replacement for a shared Redis/API-gateway limiter in multi-worker or horizontally scaled production. Deploy behind a trusted HTTPS reverse proxy, configure trusted CORS origins and allowed hosts, keep secrets in the hosting platform's secret store, and use persistent managed storage with backups.
+
 ## Current limitations
 
 SQLite conversation persistence is enabled by default at `backend/nova.db`; set `NOVA_DATABASE_PATH` to choose another location. Authentication and per-user conversation isolation are now implemented for the prototype. This is not production-hardened: rate limiting, account recovery, email verification, multi-factor authentication, secure cookie-based sessions, user quotas, streaming, backups, and production deployment are not implemented. Configure HTTPS and trusted CORS origins before any hosted use. Existing conversations created before account ownership was added have a null owner and are not visible to new accounts. Do not expose this development server publicly.
