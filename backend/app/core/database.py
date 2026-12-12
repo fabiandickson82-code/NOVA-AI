@@ -49,6 +49,15 @@ def initialize_database() -> None:
             );
             CREATE INDEX IF NOT EXISTS idx_messages_conversation
                 ON messages(conversation_id, id);
+            CREATE TABLE IF NOT EXISTS admin_audit_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                admin_user_id TEXT NOT NULL REFERENCES users(id),
+                action TEXT NOT NULL,
+                target_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+                details TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_admin_audit_created ON admin_audit_logs(created_at DESC);
         """)
         user_columns = {row["name"] for row in connection.execute("PRAGMA table_info(users)")}
         if "email" not in user_columns:
