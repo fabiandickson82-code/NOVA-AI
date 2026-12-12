@@ -13,7 +13,7 @@ router = APIRouter(tags=["chat"])
 @router.post("/chat", response_model=ChatResponse)
 async def create_chat(request: ChatRequest) -> ChatResponse:
     try:
-        reply, model = await generate_reply(request.message.strip())
+        reply, model, _usage = await generate_reply(request.message.strip())
         return ChatResponse(reply=reply, model=model)
     except ProviderNotConfiguredError:
         raise HTTPException(
