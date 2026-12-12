@@ -39,19 +39,6 @@ class MessageRequest(BaseModel):
 def create_conversation(request: CreateConversationRequest, user=Depends(get_current_user)):
     conversation_id = str(uuid4())
     timestamp = now()
-    estimated_cost = None
-    if usage and usage.get("prompt_tokens") is not None and usage.get("completion_tokens") is not None:
-        with get_connection() as connection:
-            pricing = connection.execute(
-                "SELECT input_cost_per_1m, output_cost_per_1m FROM ai_model_pricing WHERE model_id=?",
-                (str(model),),
-            ).fetchone()
-        if pricing is not None:
-            estimated_cost = (
-                usage["prompt_tokens"] * pricing["input_cost_per_1m"]
-                + usage["completion_tokens"] * pricing["output_cost_per_1m"]
-            ) / 1_000_000
-
     with get_connection() as connection:
         connection.execute(
             "INSERT INTO conversations (id, user_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
@@ -118,6 +105,19 @@ async def add_message(conversation_id: str, request: MessageRequest, user=Depend
             status_code=502,
             detail="The AI provider could not complete this request. Please try again.",
         )
+
+    estimated_cost = None
+    if usage and usage.get("prompt_tokens") is not None and usage.get("completion_tokens") is not None:
+        with get_connection() as connection:
+            pricing = connection.execute(
+                "SELECT input_cost_per_1m, output_cost_per_1m FROM ai_model_pricing WHERE model_id=?",
+                (str(model),),
+            ).fetchone()
+        if pricing is not None:
+            estimated_cost = (
+                usage["prompt_tokens"] * pricing["input_cost_per_1m"]
+                + usage["completion_tokens"] * pricing["output_cost_per_1m"]
+            ) / 1_000_000
 
     timestamp = now()
     estimated_cost = None
