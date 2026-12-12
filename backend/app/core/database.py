@@ -85,6 +85,29 @@ def initialize_database() -> None:
                 created_at TEXT NOT NULL
             );
             CREATE UNIQUE INDEX IF NOT EXISTS idx_ai_models_active ON ai_models(is_active) WHERE is_active=1;
+            CREATE TABLE IF NOT EXISTS subscription_plans (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                description TEXT NOT NULL DEFAULT '',
+                price_tzs REAL CHECK(price_tzs IS NULL OR price_tzs >= 0),
+                billing_period TEXT NOT NULL DEFAULT 'monthly' CHECK(billing_period IN ('monthly','yearly','one_time')),
+                token_limit INTEGER CHECK(token_limit IS NULL OR token_limit >= 0),
+                is_active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS user_subscriptions (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                plan_id TEXT NOT NULL REFERENCES subscription_plans(id) ON DELETE RESTRICT,
+                status TEXT NOT NULL CHECK(status IN ('pending','active','expired','cancelled')),
+                starts_at TEXT,
+                ends_at TEXT,
+                payment_reference TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_user_subscriptions_user ON user_subscriptions(user_id, created_at DESC);
         """)
         user_columns = {row["name"] for row in connection.execute("PRAGMA table_info(users)")}
         if "email" not in user_columns:
