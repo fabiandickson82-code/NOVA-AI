@@ -21,7 +21,7 @@ Activate the environment, then:
 pip install -r backend/requirements.txt
 ```
 
-Set the provider environment variables in your local shell (never commit real keys):
+Copy `backend/.env.example` to `backend/.env`, then set the provider environment variables there (never commit real keys):
 
 - `NOVA_AI_BASE_URL`: provider API base URL, for example the provider's documented OpenAI-compatible base URL.
 - `NOVA_AI_API_KEY`: private API key.
