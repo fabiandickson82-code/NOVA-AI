@@ -26,6 +26,7 @@ class PlanInput(BaseModel):
 
 
 class SubscriptionStatusInput(BaseModel):
+    plan_id: str | None = Field(default=None, min_length=1, max_length=64)
     status: str = Field(pattern="^(active|cancelled|expired|pending)$")
     duration_days: int | None = Field(default=30, ge=1, le=3660)
     payment_reference: str | None = Field(default=None, max_length=160)
@@ -151,11 +152,11 @@ def assign_subscription(user_id: str, request: SubscriptionStatusInput, admin=De
     timestamp = now.isoformat()
     with get_connection() as connection:
         user = connection.execute("SELECT id FROM users WHERE id=?", (user_id,)).fetchone()
-        plan = connection.execute("SELECT id,billing_period FROM subscription_plans WHERE id=? AND is_active=1", (request.payment_reference.split(":",1)[0] if request.payment_reference and request.payment_reference.startswith("plan:") else "",)).fetchone()
+        plan = connection.execute("SELECT id,billing_period FROM subscription_plans WHERE id=? AND is_active=1", (request.plan_id or "",)).fetchone()
         if not user:
             raise HTTPException(status_code=404, detail="User not found.")
         if not plan:
-            raise HTTPException(status_code=422, detail="Provide payment_reference as plan:PLAN_ID to select an active plan.")
+            raise HTTPException(status_code=422, detail="A valid active plan_id is required.")
         start = timestamp if request.status == "active" else None
         end = (now + timedelta(days=request.duration_days or 30)).isoformat() if request.status == "active" else None
         sub_id = uuid4().hex
@@ -164,7 +165,7 @@ def assign_subscription(user_id: str, request: SubscriptionStatusInput, admin=De
                (id,user_id,plan_id,status,starts_at,ends_at,payment_reference,created_at,updated_at)
                VALUES (?,?,?,?,?,?,?,?,?)""",
             (sub_id,user_id,plan["id"],request.status,start,end,
-             request.payment_reference if request.payment_reference and not request.payment_reference.startswith("plan:") else None,
+             request.payment_reference,
              timestamp,timestamp),
         )
         connection.execute(
