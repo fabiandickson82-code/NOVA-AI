@@ -35,7 +35,8 @@ function renderAuth(){
       <p class="subheading" style="line-height:1.7;margin-bottom:24px">Create your personal workspace or sign in to continue.</p>
       <div style="display:flex;gap:8px;margin-bottom:18px"><button id="authLoginTab" class="hero-cta" type="button">Sign in</button><button id="authRegisterTab" class="hero-cta" type="button" style="background:#242438;box-shadow:none">Create account</button></div>
       <form id="authForm" style="display:grid;gap:12px">
-        <label style="font-size:11px;color:#aaa">Username<input id="authUsername" required minlength="3" maxlength="32" autocomplete="username" style="display:block;width:100%;margin-top:6px;padding:13px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"></label>
+        <label style="font-size:11px;color:#aaa">Username or email<input id="authUsername" required minlength="3" maxlength="254" autocomplete="username" style="display:block;width:100%;margin-top:6px;padding:13px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"></label>
+        <label id="authEmailLabel" style="font-size:11px;color:#aaa;display:none">Email address<input id="authEmail" type="email" maxlength="254" autocomplete="email" style="display:block;width:100%;margin-top:6px;padding:13px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"></label>
         <label style="font-size:11px;color:#aaa">Password<input id="authPassword" type="password" required minlength="10" maxlength="128" autocomplete="current-password" style="display:block;width:100%;margin-top:6px;padding:13px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"></label>
         <button id="authSubmit" class="hero-cta" type="submit">Sign in ↗</button>
         <p id="authError" role="alert" style="font-size:11px;color:#ff9caa;min-height:16px"></p>
@@ -48,6 +49,7 @@ function renderAuth(){
   const submit=document.getElementById('authSubmit');
   function setMode(next){
     mode=next;submit.textContent=mode==='login'?'Sign in ↗':'Create account ↗';
+    const emailLabel=document.getElementById('authEmailLabel');emailLabel.style.display=mode==='register'?'block':'none';document.getElementById('authEmail').required=mode==='register';
     document.getElementById('authPassword').autocomplete=mode==='login'?'current-password':'new-password';
     loginTab.style.background=mode==='login'?'linear-gradient(100deg,#8c6bf0,#6d75d9)':'#242438';
     registerTab.style.background=mode==='register'?'linear-gradient(100deg,#8c6bf0,#6d75d9)':'#242438';
@@ -58,7 +60,7 @@ function renderAuth(){
     event.preventDefault();submit.disabled=true;
     const error=document.getElementById('authError');error.textContent='';
     try{
-      const result=await apiRequest('/api/v1/auth/'+mode,{method:'POST',body:JSON.stringify({username:document.getElementById('authUsername').value.trim(),password:document.getElementById('authPassword').value})});
+      const result=await apiRequest('/api/v1/auth/'+mode,{method:'POST',body:JSON.stringify({username:document.getElementById('authUsername').value.trim(),email:mode==='register'?document.getElementById('authEmail').value.trim():undefined,password:document.getElementById('authPassword').value})});
       sessionStorage.setItem('nova_access_token',result.access_token);
       const identity=await apiRequest('/api/v1/auth/me');
       document.getElementById('adminNav').hidden=!identity.user.is_admin;
