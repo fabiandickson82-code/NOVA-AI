@@ -49,9 +49,13 @@ Open `http://127.0.0.1:5173`.
 ## Endpoints
 
 - `GET /health` — process health.
+- `POST /api/v1/auth/register` — create an account and return a session token.
+- `POST /api/v1/auth/login` — sign in and return a session token.
+- `GET /api/v1/auth/me` — validate the current session.
+- `POST /api/v1/auth/logout` — revoke the current session.
 - `POST /api/v1/chat` — stateless compatibility endpoint.\n- `POST /api/v1/conversations` — create a conversation.\n- `GET /api/v1/conversations` — list saved conversations.\n- `GET /api/v1/conversations/{id}` — retrieve a conversation and its messages.\n- `POST /api/v1/conversations/{id}/messages` — send a message, include up to the last 20 saved messages as model context, and persist the user/assistant exchange.
 
-The browser sends chat messages to the local API. Provider credentials are read only by the backend. Without provider configuration, chat returns HTTP 503 rather than inventing an AI response.
+Protected conversation endpoints require `Authorization: Bearer <access_token>`. Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes; only SHA-256 hashes of random session tokens are stored. Sessions expire after seven days and logout revokes the current token. The frontend keeps the token in `sessionStorage` for the current browser tab session. The browser sends chat messages to the local API. Provider credentials are read only by the backend. Without provider configuration, chat returns HTTP 503 rather than inventing an AI response.
 
 ## Tests
 
@@ -66,4 +70,4 @@ The GitHub Actions workflow runs these tests on backend changes.
 
 ## Current limitations
 
-SQLite conversation persistence is enabled by default at `backend/nova.db`; set `NOVA_DATABASE_PATH` to choose another location. This is currently a single-workspace development prototype: authentication and per-user access isolation are not implemented. Also not implemented: rate limiting, user quotas, streaming, backups, or production deployment. Do not expose this development server publicly.
+SQLite conversation persistence is enabled by default at `backend/nova.db`; set `NOVA_DATABASE_PATH` to choose another location. Authentication and per-user conversation isolation are now implemented for the prototype. This is not production-hardened: rate limiting, account recovery, email verification, multi-factor authentication, secure cookie-based sessions, user quotas, streaming, backups, and production deployment are not implemented. Configure HTTPS and trusted CORS origins before any hosted use. Existing conversations created before account ownership was added have a null owner and are not visible to new accounts. Do not expose this development server publicly.
