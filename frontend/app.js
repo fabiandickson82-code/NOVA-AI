@@ -372,7 +372,7 @@ async function loadAdminSubscriptions(){
   const subsPanel=document.getElementById('adminSubscriptions');
   if(!plansPanel||!subsPanel)return;
   try{
-    const [plansData,subsData]=await Promise.all([
+    const [plansData,subsData,overviewData]=await Promise.all([
       apiRequest('/api/v1/subscriptions/admin/plans'),
       apiRequest('/api/v1/subscriptions/admin/users'),
       apiRequest('/api/v1/admin/overview')
@@ -380,8 +380,7 @@ async function loadAdminSubscriptions(){
     plansPanel.replaceChildren();
     const userSelect=document.getElementById('subscriptionUser');
     const planSelect=document.getElementById('subscriptionPlan');
-    if(userSelect){userSelect.replaceChildren(new Option('Select user',''));(arguments[0]||[]);}
-    if(userSelect){const overview=await apiRequest('/api/v1/admin/overview');overview.users.forEach(user=>{const option=document.createElement('option');option.value=user.id;option.textContent=user.username+' · '+(user.email||'');userSelect.append(option)})}
+    if(userSelect){userSelect.replaceChildren(new Option('Select user',''));overviewData.users.forEach(user=>{const option=document.createElement('option');option.value=user.id;option.textContent=user.username+' · '+(user.email||'');userSelect.append(option)})}
     if(planSelect){planSelect.replaceChildren(new Option('Select active plan',''));plansData.plans.filter(plan=>plan.is_active).forEach(plan=>{const option=document.createElement('option');option.value=plan.id;option.textContent=plan.name+' · '+(plan.price_tzs==null?'Price unset':'TSh '+Number(plan.price_tzs).toLocaleString());planSelect.append(option)})}
     if(!plansData.plans.length)plansPanel.textContent='No plans yet. Create the first plan above.';
     plansData.plans.forEach(plan=>{
