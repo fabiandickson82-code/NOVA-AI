@@ -165,6 +165,16 @@ function adminMarkup(){return `
       <button class="hero-cta" type="submit">Save rates</button>
     </form>
     <div id="adminPricing" style="overflow:auto;margin:8px 0 24px">Loading model rates…</div>
+    <div class="panel-heading" style="margin-top:28px"><div><span class="eyebrow muted">SUBSCRIPTION CONTROL</span><h3>Plans & memberships</h3></div></div>
+    <form id="subscriptionPlanForm" style="display:grid;grid-template-columns:1fr 1.3fr 1fr 1fr auto;gap:8px;margin:12px 0">
+      <input id="planName" required maxlength="80" placeholder="Plan name" style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
+      <input id="planDescription" maxlength="500" placeholder="Description" style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
+      <input id="planPrice" type="number" min="0" step="any" placeholder="Price TSh (blank = unset)" style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
+      <select id="planPeriod" style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"><option value="monthly">Monthly</option><option value="yearly">Yearly</option><option value="one_time">One-time</option></select>
+      <button class="hero-cta" type="submit">＋ Add plan</button>
+    </form>
+    <div id="adminPlans" style="margin:10px 0 18px">Loading plans…</div>
+    <div id="adminSubscriptions" style="overflow:auto;margin:10px 0 24px">Loading memberships…</div>
     <div class="panel-heading"><div><span class="eyebrow muted">USER MANAGEMENT</span><h3>Latest registered users</h3></div><button id="refreshAdmin" class="hero-cta" type="button">↻ Refresh</button></div>
     <div id="adminUsers" style="overflow:auto;margin-top:12px">Loading users…</div>
     <div class="panel-heading" style="margin-top:28px"><div><span class="eyebrow muted">AI ENGINE</span><h3>Model management</h3></div></div>
@@ -194,6 +204,7 @@ async function loadAdminOverview(){
     users.replaceChildren();
     await loadAdminUsage();
     await loadAdminPricing();
+    await loadAdminSubscriptions();
     const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
     const head=document.createElement('tr');
     ['Username','Email','Account','Created','Action'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:12px;border-bottom:1px solid var(--line);color:#aaa';head.append(th)});
@@ -238,6 +249,7 @@ async function loadAdminOverview(){
       }catch(error){auditPanel.textContent='Audit history unavailable: '+error.message}
     }
     await loadAdminModels();
+    wireSubscriptionPlanForm();
     document.getElementById('modelForm')?.addEventListener('submit',async event=>{
       event.preventDefault();
       const button=event.currentTarget.querySelector('button[type="submit"]');
@@ -349,6 +361,64 @@ async function loadAdminModels(){
     });
   }catch(error){panel.textContent='Model management unavailable: '+error.message}
 }
+
+async function loadAdminSubscriptions(){
+  const plansPanel=document.getElementById('adminPlans');
+  const subsPanel=document.getElementById('adminSubscriptions');
+  if(!plansPanel||!subsPanel)return;
+  try{
+    const [plansData,subsData]=await Promise.all([
+      apiRequest('/api/v1/subscriptions/admin/plans'),
+      apiRequest('/api/v1/subscriptions/admin/users')
+    ]);
+    plansPanel.replaceChildren();
+    if(!plansData.plans.length)plansPanel.textContent='No plans yet. Create the first plan above.';
+    plansData.plans.forEach(plan=>{
+      const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px;border:1px solid rgba(174,180,220,.12);border-radius:8px;margin:7px 0';
+      const info=document.createElement('div');
+      const title=document.createElement('strong');title.textContent=plan.name+' · '+(plan.price_tzs==null?'Price not set':'TSh '+Number(plan.price_tzs).toLocaleString())+' / '+plan.billing_period;title.style.cssText='display:block;color:#eee;font-size:11px';
+      const desc=document.createElement('small');desc.textContent=(plan.description||'No description')+' · '+(plan.token_limit==null?'No token cap configured':Number(plan.token_limit).toLocaleString()+' tokens')+' · '+(plan.is_active?'Active':'Inactive');desc.style.cssText='display:block;color:#999;margin-top:5px';
+      info.append(title,desc);
+      const toggle=document.createElement('button');toggle.type='button';toggle.className='hero-cta';toggle.textContent=plan.is_active?'Deactivate':'Activate';toggle.style.cssText='padding:7px 10px;font-size:10px';
+      toggle.addEventListener('click',async()=>{toggle.disabled=true;try{await apiRequest('/api/v1/subscriptions/admin/plans/'+encodeURIComponent(plan.id)+'/status?is_active='+(!plan.is_active),{method:'PATCH'});await loadAdminSubscriptions()}catch(error){notify('Plan update failed: '+error.message);toggle.disabled=false}});
+      row.append(info,toggle);plansPanel.append(row);
+    });
+    subsPanel.replaceChildren();
+    const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
+    const head=document.createElement('tr');['User','Plan','Status','Ends','Action'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:10px;border-bottom:1px solid var(--line);color:#aaa';head.append(th)});table.append(head);
+    const body=document.createElement('tbody');
+    (subsData.subscriptions||[]).forEach(sub=>{
+      const tr=document.createElement('tr');
+      [sub.username,sub.plan_name,sub.status,sub.ends_at||'—'].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:10px;border-bottom:1px solid rgba(174,180,220,.08);color:#ddd';tr.append(td)});
+      const td=document.createElement('td');const btn=document.createElement('button');btn.type='button';btn.className='hero-cta';btn.style.cssText='padding:6px 9px;font-size:10px';btn.textContent=sub.status==='active'?'Cancel':'Activate';
+      btn.addEventListener('click',async()=>{btn.disabled=true;try{await apiRequest('/api/v1/subscriptions/admin/users/'+encodeURIComponent(sub.id)+'/status',{method:'PATCH',body:JSON.stringify({status:sub.status==='active'?'cancelled':'active',duration_days:30})});await loadAdminSubscriptions()}catch(error){notify('Membership update failed: '+error.message);btn.disabled=false}});
+      td.append(btn);tr.append(td);body.append(tr);
+    });
+    table.append(body);subsPanel.append(table);
+    if(!(subsData.subscriptions||[]).length)subsPanel.textContent='No user subscriptions have been assigned.';
+  }catch(error){plansPanel.textContent='Subscription controls unavailable: '+error.message;subsPanel.textContent='Membership list unavailable.'}
+}
+function wireSubscriptionPlanForm(){
+  const form=document.getElementById('subscriptionPlanForm');
+  if(!form||form.dataset.wired)return;
+  form.dataset.wired='true';
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();const button=form.querySelector('button[type="submit"]');button.disabled=true;
+    const rawPrice=document.getElementById('planPrice').value;
+    try{
+      await apiRequest('/api/v1/subscriptions/admin/plans',{method:'POST',body:JSON.stringify({
+        name:document.getElementById('planName').value.trim(),
+        description:document.getElementById('planDescription').value.trim(),
+        price_tzs:rawPrice===''?null:Number(rawPrice),
+        billing_period:document.getElementById('planPeriod').value,
+        token_limit:null
+      })});
+      form.reset();notify('Subscription plan created');await loadAdminSubscriptions();
+    }catch(error){notify('Could not create plan: '+error.message)}
+    finally{button.disabled=false}
+  });
+}
+
 function placeholderMarkup(view,icon){return `<section class="recent-panel" style="max-width:760px;min-height:330px;display:grid;place-items:center;text-align:center"><div><div class="empty-symbol" style="font-size:36px">${icon}</div><h3 style="font:600 18px var(--display);margin:10px 0">Coming into focus</h3><p style="max-width:390px;color:#898ba4;font-size:11px;line-height:1.7">The ${views[view].title.toLowerCase()} interface is being prepared. This section will become active when its backend capability is implemented.</p><span class="status-pending" style="font-size:9px;letter-spacing:1px">NOT CONNECTED YET</span></div></section>`}
 function wireChat(){
   const apiBase=API_BASE;
