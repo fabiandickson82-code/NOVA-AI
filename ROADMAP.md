@@ -23,7 +23,7 @@ This is the project's source-of-truth roadmap. We will complete one stage at a t
 ---
 
 ## Stage 1 — Project Foundation
-**Status: NOT STARTED**
+**Status: IN PROGRESS**
 
 **Tasks**
 - Confirm requirements, users, goals, and Version 1.0 scope.
@@ -311,7 +311,7 @@ A task is complete only when all applicable conditions are met:
 
 | Stage | Name | Status | Evidence |
 |---|---|---|---|
-| 1 | Project Foundation | NOT STARTED | Roadmap and project overview committed; foundation work remains. |
+| 1 | Project Foundation | IN PROGRESS | Project overview, roadmap, UX direction, and initial wireframes committed; foundation checklist tracks remaining work. |
 | 2 | AI Engine | NOT STARTED | — |
 | 3 | Backend Development | NOT STARTED | — |
 | 4 | Frontend and UI | NOT STARTED | — |
