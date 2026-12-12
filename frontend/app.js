@@ -15,7 +15,62 @@ const views = {
   settings: {title:'Settings'}
 };
 function notify(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2600)}
+
+const API_BASE=(window.NOVA_API_BASE||'http://127.0.0.1:8000').replace(/\/$/,'');
+function authToken(){return sessionStorage.getItem('nova_access_token')||''}
+async function apiRequest(path,options={}){
+  const response=await fetch(API_BASE+path,{...options,headers:{'Content-Type':'application/json',...(authToken()?{Authorization:'Bearer '+authToken()}:{}),...(options.headers||{})}});
+  const data=await response.json().catch(()=>({detail:'The API returned an unreadable response.'}));
+  if(!response.ok)throw new Error(data.detail||'Request failed');
+  return data;
+}
+function renderAuth(){
+  navItems.forEach(item=>item.classList.remove('active'));
+  crumb.textContent='Account';
+  pageContent.innerHTML=`
+    <section class="recent-panel" style="max-width:480px;margin:7vh auto;padding:30px">
+      <div class="eyebrow"><span class="live-dot"></span> NOVA SECURE ACCESS</div>
+      <h1 style="font:600 30px var(--display);margin:16px 0 7px">Welcome to <span style="color:#a58aff">NOVA.</span></h1>
+      <p class="subheading" style="line-height:1.7;margin-bottom:24px">Create your personal workspace or sign in to continue.</p>
+      <div style="display:flex;gap:8px;margin-bottom:18px"><button id="authLoginTab" class="hero-cta" type="button">Sign in</button><button id="authRegisterTab" class="hero-cta" type="button" style="background:#242438;box-shadow:none">Create account</button></div>
+      <form id="authForm" style="display:grid;gap:12px">
+        <label style="font-size:11px;color:#aaa">Username<input id="authUsername" required minlength="3" maxlength="32" autocomplete="username" style="display:block;width:100%;margin-top:6px;padding:13px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"></label>
+        <label style="font-size:11px;color:#aaa">Password<input id="authPassword" type="password" required minlength="10" maxlength="128" autocomplete="current-password" style="display:block;width:100%;margin-top:6px;padding:13px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"></label>
+        <button id="authSubmit" class="hero-cta" type="submit">Sign in ↗</button>
+        <p id="authError" role="alert" style="font-size:11px;color:#ff9caa;min-height:16px"></p>
+      </form>
+      <p style="font-size:9px;color:#777990;line-height:1.6">Use a password of at least 10 characters. This early build stores the login session in this browser tab session.</p>
+    </section>`;
+  let mode='login';
+  const loginTab=document.getElementById('authLoginTab');
+  const registerTab=document.getElementById('authRegisterTab');
+  const submit=document.getElementById('authSubmit');
+  function setMode(next){
+    mode=next;submit.textContent=mode==='login'?'Sign in ↗':'Create account ↗';
+    document.getElementById('authPassword').autocomplete=mode==='login'?'current-password':'new-password';
+    loginTab.style.background=mode==='login'?'linear-gradient(100deg,#8c6bf0,#6d75d9)':'#242438';
+    registerTab.style.background=mode==='register'?'linear-gradient(100deg,#8c6bf0,#6d75d9)':'#242438';
+  }
+  loginTab.addEventListener('click',()=>setMode('login'));
+  registerTab.addEventListener('click',()=>setMode('register'));
+  document.getElementById('authForm').addEventListener('submit',async event=>{
+    event.preventDefault();submit.disabled=true;
+    const error=document.getElementById('authError');error.textContent='';
+    try{
+      const result=await apiRequest('/api/v1/auth/'+mode,{method:'POST',body:JSON.stringify({username:document.getElementById('authUsername').value.trim(),password:document.getElementById('authPassword').value})});
+      sessionStorage.setItem('nova_access_token',result.access_token);
+      showView('chat');
+    }catch(problem){error.textContent=problem.message}
+    finally{submit.disabled=false}
+  });
+}
+async function bootAuth(){
+  if(!authToken()){renderAuth();return}
+  try{await apiRequest('/api/v1/auth/me');}
+  catch(_){sessionStorage.removeItem('nova_access_token');renderAuth();return}
+}
 function showView(view){
+  if(!authToken()){renderAuth();return}
   const data=views[view]||views.home;
   navItems.forEach(item=>item.classList.toggle('active',item.dataset.view===view));
   crumb.textContent=data.title;
@@ -57,7 +112,7 @@ function chatMarkup(){return `
 function workbenchMarkup(){return `<div class="capability-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));max-width:720px">${[['documents','▤','Document workspace','Review and understand files.'],['code','⌘','Code workspace','Plan and review software.'],['research','◎','Research workspace','Explore topics and sources.'],['chat','✳','AI conversation','Think through your next idea.']].map(x=>`<button class="cap-card" data-view="${x[0]}"><span class="cap-icon">${x[1]}</span><span class="cap-arrow">↗</span><b>${x[2]}</b><small>${x[3]}</small><span class="cap-line"></span></button>`).join('')}</div>`}
 function placeholderMarkup(view,icon){return `<section class="recent-panel" style="max-width:760px;min-height:330px;display:grid;place-items:center;text-align:center"><div><div class="empty-symbol" style="font-size:36px">${icon}</div><h3 style="font:600 18px var(--display);margin:10px 0">Coming into focus</h3><p style="max-width:390px;color:#898ba4;font-size:11px;line-height:1.7">The ${views[view].title.toLowerCase()} interface is being prepared. This section will become active when its backend capability is implemented.</p><span class="status-pending" style="font-size:9px;letter-spacing:1px">NOT CONNECTED YET</span></div></section>`}
 function wireChat(){
-  const apiBase=(window.NOVA_API_BASE||'http://127.0.0.1:8000').replace(/\/$/,'');
+  const apiBase=API_BASE;
   const form=document.getElementById('chatForm');
   const input=document.getElementById('chatInput');
   const messages=document.getElementById('messages');
@@ -74,7 +129,7 @@ function wireChat(){
     if(model){const label=document.createElement('small');label.textContent='MODEL · '+model;label.style.cssText='display:block;font-size:8px;letter-spacing:1px;color:#777990;margin-top:7px';bubble.appendChild(label)}
   }
   async function api(path,options={}){
-    const response=await fetch(apiBase+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
+    const response=await fetch(apiBase+path,{...options,headers:{'Content-Type':'application/json',...(authToken()?{Authorization:'Bearer '+authToken()}:{}),...(options.headers||{})}});
     const data=await response.json().catch(()=>({detail:'The API returned an unreadable response.'}));
     if(!response.ok)throw new Error(data.detail||'Request failed');
     return data;
@@ -128,3 +183,14 @@ function wireChat(){
   });
   loadHistory();
 }
+
+document.addEventListener('click',event=>{
+  const target=event.target.closest('[data-view]');
+  if(target){event.preventDefault();showView(target.dataset.view)}
+});
+document.getElementById('mobileMenu')?.addEventListener('click',()=>sidebar.classList.toggle('open'));
+document.querySelector('.profile')?.addEventListener('click',async()=>{
+  try{await apiRequest('/api/v1/auth/logout',{method:'POST'});}catch(_){}
+  sessionStorage.removeItem('nova_access_token');renderAuth();
+});
+bootAuth();
