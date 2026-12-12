@@ -119,4 +119,13 @@ async def add_message(conversation_id: str, request: MessageRequest, user=Depend
             "UPDATE conversations SET updated_at=?, title=CASE WHEN title='New conversation' THEN ? ELSE title END WHERE id=?",
             (timestamp, request.message[:60], conversation_id),
         )
+        # Record the successful AI call. Token counts remain NULL until the provider
+        # returns authoritative usage metadata; NOVA never invents token counts.
+        connection.execute(
+            """INSERT INTO ai_usage
+               (user_id, model_id, prompt_tokens, completion_tokens, total_tokens,
+                usage_reported, estimated_cost, created_at)
+               VALUES (?, ?, NULL, NULL, NULL, 0, NULL, ?)""",
+            (user["id"], model, timestamp),
+        )
     return {"conversation_id": conversation_id, "reply": reply, "model": model, "created_at": timestamp}
