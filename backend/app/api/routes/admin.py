@@ -23,7 +23,7 @@ def _is_admin_account(user_id: str, email: str | None) -> bool:
 
 
 @router.get("/overview")
-def admin_overview(_admin=Depends(require_admin)):
+def admin_overview(admin=Depends(require_admin)):
     with get_connection() as connection:
         users = connection.execute("SELECT COUNT(*) AS total FROM users").fetchone()["total"]
         conversations = connection.execute("SELECT COUNT(*) AS total FROM conversations").fetchone()["total"]
@@ -34,7 +34,11 @@ def admin_overview(_admin=Depends(require_admin)):
         ).fetchall()
     return {
         "metrics": {"users": users, "conversations": conversations, "messages": messages, "sessions": sessions},
-        "users": [dict(row) for row in latest_users],
+        "current_admin_id": admin["id"],
+        "users": [
+            {**dict(row), "is_active": bool(row["is_active"]), "is_admin": _is_admin_account(row["id"], row["email"])}
+            for row in latest_users
+        ],
     }
 
 
