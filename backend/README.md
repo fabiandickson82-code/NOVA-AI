@@ -104,3 +104,18 @@ The authenticated document workspace accepts UTF-8 TXT, Markdown, CSV and JSON, 
 
 Analysis context is capped at 30,000 characters across the selected documents. A configured server-side AI provider is required for summaries and questions.
 
+
+
+## Code Studio
+
+Authenticated Code Studio endpoints are available under `/api/v1/code`:
+
+- `GET /files` — list the signed-in user's source files.
+- `POST /files` — create a source file with JSON fields `filename` and `content`.
+- `GET /files/{file_id}` — read a file owned by the signed-in user.
+- `PUT /files/{file_id}` — update an owned file.
+- `DELETE /files/{file_id}` — delete an owned file.
+- `POST /check` — static syntax validation for Python (AST parse) and JSON. JavaScript, TypeScript, HTML, CSS, SQL and shell currently return an explicit limited-validation status.
+- `POST /assist` — ask the configured AI provider to explain, review or suggest a fix for source code. JSON fields: `action` (`explain`, `review`, or `fix`), `filename`, `code`, and optional `question`.
+
+Files are private per account, limited to 100 KB, and restricted to source/documentation extensions. Code is not executed by the server. Static parsing does not execute Python code; AI suggestions are not a substitute for running a proper test suite. AI assistance requires a configured provider and treats code as untrusted input.
