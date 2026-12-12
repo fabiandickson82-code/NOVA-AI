@@ -22,11 +22,11 @@
 | 4 | Select technology stack and document trade-offs | NOT STARTED | Decision record for frontend, backend, database, deployment approach, test tooling, and reasons for choices |
 | 5 | Confirm repository settings, branch strategy, and Git workflow | NOT STARTED | Default branch/protection and contribution workflow checked and documented |
 | 6 | Design project folder structure | NOT STARTED | Approved directory tree aligned with the architecture |
-| 7 | Create architecture notes and setup guide | PARTIAL | Architecture proposal committed; setup guide remains outstanding |
-| 8 | Define local development environment and configuration | NOT STARTED | Reproducible setup instructions, supported runtime versions, and configuration contract |
-| 9 | Add `.gitignore`, safe environment examples, and secret-handling rules | NOT STARTED | Ignore rules and `.env.example` committed; no real credentials included |
-| 10 | Establish formatting, linting, and test conventions | NOT STARTED | Tool configuration, sample test, and documented commands |
-| 11 | Run baseline checks | NOT STARTED | Install/setup, format/lint, and test commands run with recorded PASS results |
+| 7 | Create architecture notes and setup guide | PARTIAL | Architecture proposal and `backend/README.md` committed; full project setup guide remains outstanding |
+| 8 | Define local development environment and configuration | PARTIAL | Backend runtime and server-side provider variables documented in `backend/README.md` and `backend/.env.example`; full project environment remains outstanding |
+| 9 | Add `.gitignore`, safe environment examples, and secret-handling rules | PARTIAL | `backend/.gitignore` and `backend/.env.example` committed; repository-wide ignore and secret scan remain outstanding |
+| 10 | Establish formatting, linting, and test conventions | PARTIAL | Backend pytest convention, sample API tests, and GitHub Actions workflow committed; formatting/linting conventions remain outstanding |
+| 11 | Run baseline checks | PARTIAL — BACKEND TESTS PASS | GitHub Actions installed backend dependencies and passed all backend tests in run `49002446244`; frontend checks and lint/format checks remain outstanding |
 | 12 | Verify no credentials or secrets are committed | NOT STARTED | Repository scan/check completed; findings resolved or documented |
 
 ## Phase 1 exit criteria
@@ -45,7 +45,7 @@
 - [ ] No credentials or secrets are committed.
 - [ ] GitHub evidence is verified and the owner approves Phase 1 closure.
 
-## Working sequence
+## Additional implementation evidence\n\n- Responsive web frontend committed under `frontend/`.\n- FastAPI health and chat endpoints committed under `backend/`.\n- Frontend chat is integrated with `POST /api/v1/chat`.\n- Backend test suite covers health, provider-not-configured response, successful provider response, blank input, and maximum message length.\n- GitHub Actions backend CI passed on commit `2f4620c5b13a854167bffc86af2eebef76a3f527` (run `49002446244`).\n- Live model responses remain unverified until a real provider is configured; no API key is stored in the repository.\n\n## Working sequence
 
 1. Review and approve `docs/PRODUCT_REQUIREMENTS.md` and the wireframes.
 2. Review and approve the architecture and component boundaries.
