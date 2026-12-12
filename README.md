@@ -58,7 +58,7 @@ A stage or feature is not complete merely because a screen or button exists. Com
 
 - Repository created.
 - Stage 1 — Project Foundation is in progress; no stage is yet verified complete.
-- UX direction, initial wireframes, and architecture proposal are committed for owner review.\n- Responsive web UI and initial FastAPI chat/health endpoints are committed.\n- Frontend chat calls the backend API; live AI requires server-side provider configuration.\n- Backend tests and GitHub Actions CI are configured; passing execution is still to be verified.
+- UX direction, initial wireframes, and architecture proposal are committed for owner review.\n- Responsive web UI and initial FastAPI chat/health endpoints are committed.\n- Frontend chat calls the backend API; live AI requires server-side provider configuration.\n- Backend API tests pass in GitHub Actions (latest verified run: `49002446244`).
 - Do not mark a stage complete without evidence from implementation and tests.
 
 ## Architecture direction
