@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.core.auth import bearer, create_session, get_current_user, hash_token
 from app.core.database import get_connection
+from app.core.config import settings
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -76,7 +77,7 @@ def login(request: Credentials):
 
 @router.get("/me")
 def me(user=Depends(get_current_user)):
-    return {"user": user}
+    return {"user": {**user, "is_admin": user["id"] in settings.admin_user_ids}}
 
 
 @router.post("/logout")
