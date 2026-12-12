@@ -174,6 +174,11 @@ function adminMarkup(){return `
       <button class="hero-cta" type="submit">＋ Add plan</button>
     </form>
     <div id="adminPlans" style="margin:10px 0 18px">Loading plans…</div>
+    <form id="assignSubscriptionForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin:12px 0">
+      <select id="subscriptionUser" required style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"><option value="">Select user</option></select>
+      <select id="subscriptionPlan" required style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"><option value="">Select plan</option></select>
+      <button class="hero-cta" type="submit">＋ Assign & activate</button>
+    </form>
     <div id="adminSubscriptions" style="overflow:auto;margin:10px 0 24px">Loading memberships…</div>
     <div class="panel-heading"><div><span class="eyebrow muted">USER MANAGEMENT</span><h3>Latest registered users</h3></div><button id="refreshAdmin" class="hero-cta" type="button">↻ Refresh</button></div>
     <div id="adminUsers" style="overflow:auto;margin-top:12px">Loading users…</div>
@@ -187,7 +192,7 @@ function adminMarkup(){return `
     <div id="adminModels" style="overflow:auto;margin-top:12px">Loading models…</div>
     <div class="panel-heading" style="margin-top:28px"><div><span class="eyebrow muted">SECURITY HISTORY</span><h3>Administrator audit log</h3></div></div>
     <div id="adminAudit" style="overflow:auto;margin-top:12px">Loading audit history…</div>
-    <p style="font-size:10px;color:#777990;margin-top:16px">Account status changes are recorded for administrator review. Plan controls, model settings and usage limits remain under development.</p>
+    <p style="font-size:10px;color:#777990;margin-top:16px">Account status changes are recorded for administrator review. Payment gateway integration and automatic token-limit enforcement are still pending.</p>
   </section>`}
 async function loadAdminOverview(){
   const metrics=document.getElementById('adminMetrics'),users=document.getElementById('adminUsers');
@@ -369,9 +374,15 @@ async function loadAdminSubscriptions(){
   try{
     const [plansData,subsData]=await Promise.all([
       apiRequest('/api/v1/subscriptions/admin/plans'),
-      apiRequest('/api/v1/subscriptions/admin/users')
+      apiRequest('/api/v1/subscriptions/admin/users'),
+      apiRequest('/api/v1/admin/overview')
     ]);
     plansPanel.replaceChildren();
+    const userSelect=document.getElementById('subscriptionUser');
+    const planSelect=document.getElementById('subscriptionPlan');
+    if(userSelect){userSelect.replaceChildren(new Option('Select user',''));(arguments[0]||[]);}
+    if(userSelect){const overview=await apiRequest('/api/v1/admin/overview');overview.users.forEach(user=>{const option=document.createElement('option');option.value=user.id;option.textContent=user.username+' · '+(user.email||'');userSelect.append(option)})}
+    if(planSelect){planSelect.replaceChildren(new Option('Select active plan',''));plansData.plans.filter(plan=>plan.is_active).forEach(plan=>{const option=document.createElement('option');option.value=plan.id;option.textContent=plan.name+' · '+(plan.price_tzs==null?'Price unset':'TSh '+Number(plan.price_tzs).toLocaleString());planSelect.append(option)})}
     if(!plansData.plans.length)plansPanel.textContent='No plans yet. Create the first plan above.';
     plansData.plans.forEach(plan=>{
       const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px;border:1px solid rgba(174,180,220,.12);border-radius:8px;margin:7px 0';
@@ -383,6 +394,8 @@ async function loadAdminSubscriptions(){
       toggle.addEventListener('click',async()=>{toggle.disabled=true;try{await apiRequest('/api/v1/subscriptions/admin/plans/'+encodeURIComponent(plan.id)+'/status?is_active='+(!plan.is_active),{method:'PATCH'});await loadAdminSubscriptions()}catch(error){notify('Plan update failed: '+error.message);toggle.disabled=false}});
       row.append(info,toggle);plansPanel.append(row);
     });
+    const assignForm=document.getElementById('assignSubscriptionForm');
+    if(assignForm&&!assignForm.dataset.wired){assignForm.dataset.wired='true';assignForm.addEventListener('submit',async event=>{event.preventDefault();const button=assignForm.querySelector('button[type="submit"]');button.disabled=true;try{await apiRequest('/api/v1/subscriptions/admin/users/'+encodeURIComponent(document.getElementById('subscriptionUser').value),{method:'POST',body:JSON.stringify({plan_id:document.getElementById('subscriptionPlan').value,status:'active',duration_days:30})});notify('Subscription assigned and activated');await loadAdminSubscriptions()}catch(error){notify('Could not assign subscription: '+error.message)}finally{button.disabled=false}})}
     subsPanel.replaceChildren();
     const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
     const head=document.createElement('tr');['User','Plan','Status','Ends','Action'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:10px;border-bottom:1px solid var(--line);color:#aaa';head.append(th)});table.append(head);
