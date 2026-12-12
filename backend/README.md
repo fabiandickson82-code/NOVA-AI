@@ -106,6 +106,18 @@ Analysis context is capped at 30,000 characters across the selected documents. A
 
 
 
+## Research workspace
+
+NOVA Research uses a trusted SearXNG JSON API endpoint. Set `NOVA_SEARCH_BASE_URL` in the backend `.env` file to the base URL of an instance you operate or trust (for example, `https://search.example.org`). Local development may use `http://127.0.0.1` or `http://localhost`; remote endpoints must use HTTPS. The API does not fetch arbitrary result URLs; it stores only the returned title, URL and snippet. Search history and results are private to each account.
+
+- `POST /api/v1/research/search` — search with JSON `query` and optional `limit` (1–10).
+- `GET /api/v1/research/history` — list recent searches.
+- `GET /api/v1/research/{research_id}` — retrieve saved results.
+- `DELETE /api/v1/research/{research_id}` — delete a saved search.
+- `POST /api/v1/research/{research_id}/summarize` — synthesize saved snippets with the configured AI provider.
+
+Search works without a configured AI model when SearXNG is available. AI synthesis requires the server-side AI provider. Search results are untrusted source material; check the linked sources before relying on claims.
+
 ## Code Studio
 
 Authenticated Code Studio endpoints are available under `/api/v1/code`:
