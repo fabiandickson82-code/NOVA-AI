@@ -153,3 +153,22 @@ def test_provider_status_reports_missing_configuration(monkeypatch):
     assert response.status_code == 200
     assert response.json()["configured"] is False
     assert response.json()["model"] is None
+
+
+def test_admin_endpoint_rejects_regular_users():
+    headers = register_user("ordinary")
+    response = client.get("/api/v1/admin/overview", headers=headers)
+    assert response.status_code == 403
+
+
+def test_admin_endpoint_returns_platform_metrics_and_users(monkeypatch):
+    from types import SimpleNamespace
+    from app.api.routes import admin as admin_route
+
+    headers = register_user("owner")
+    current = client.get("/api/v1/auth/me", headers=headers).json()["user"]
+    monkeypatch.setattr(admin_route, "settings", SimpleNamespace(admin_user_ids=(current["id"],)))
+    response = client.get("/api/v1/admin/overview", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["metrics"]["users"] == 1
+    assert response.json()["users"][0]["username"] == "owner"
