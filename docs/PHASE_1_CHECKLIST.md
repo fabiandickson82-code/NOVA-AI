@@ -18,11 +18,11 @@
 |---|---|---|---|
 | 1 | Confirm requirements, target users, goals, and Version 1.0 scope | IN PROGRESS | Product requirements document with user types, use cases, exclusions, and owner approval |
 | 2 | Approve wireframes and core navigation flows | PENDING OWNER REVIEW | Owner approval recorded; revisions documented if requested |
-| 3 | Define system architecture and component boundaries | NOT STARTED | Architecture document showing frontend, backend, database, AI provider adapters, integrations, trust boundaries, and data flow |
+| 3 | Define system architecture and component boundaries | DRAFT — OWNER REVIEW | Architecture document showing frontend, backend, database, AI provider adapters, integrations, trust boundaries, and data flow |
 | 4 | Select technology stack and document trade-offs | NOT STARTED | Decision record for frontend, backend, database, deployment approach, test tooling, and reasons for choices |
 | 5 | Confirm repository settings, branch strategy, and Git workflow | NOT STARTED | Default branch/protection and contribution workflow checked and documented |
 | 6 | Design project folder structure | NOT STARTED | Approved directory tree aligned with the architecture |
-| 7 | Create architecture notes and setup guide | PARTIAL | Architecture and setup documentation completed and verified |
+| 7 | Create architecture notes and setup guide | PARTIAL | Architecture proposal committed; setup guide remains outstanding |
 | 8 | Define local development environment and configuration | NOT STARTED | Reproducible setup instructions, supported runtime versions, and configuration contract |
 | 9 | Add `.gitignore`, safe environment examples, and secret-handling rules | NOT STARTED | Ignore rules and `.env.example` committed; no real credentials included |
 | 10 | Establish formatting, linting, and test conventions | NOT STARTED | Tool configuration, sample test, and documented commands |
