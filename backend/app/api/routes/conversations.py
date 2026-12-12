@@ -93,7 +93,7 @@ async def add_message(conversation_id: str, request: MessageRequest, user=Depend
     history = [{"role": item["role"], "content": item["content"]} for item in previous_messages[-20:]]
 
     try:
-        reply, model = await generate_reply(request.message, history=history)
+        reply, model, usage = await generate_reply(request.message, history=history)
     except ProviderNotConfiguredError:
         raise HTTPException(
             status_code=503,
@@ -125,7 +125,14 @@ async def add_message(conversation_id: str, request: MessageRequest, user=Depend
             """INSERT INTO ai_usage
                (user_id, model_id, prompt_tokens, completion_tokens, total_tokens,
                 usage_reported, estimated_cost, created_at)
-               VALUES (?, ?, NULL, NULL, NULL, 0, NULL, ?)""",
-            (user["id"], model, timestamp),
+               VALUES (?, ?, ?, ?, ?, ?, NULL, ?)""",
+            (
+                user["id"], model,
+                usage.get("prompt_tokens") if usage else None,
+                usage.get("completion_tokens") if usage else None,
+                usage.get("total_tokens") if usage else None,
+                1 if usage else 0,
+                timestamp,
+            ),
         )
     return {"conversation_id": conversation_id, "reply": reply, "model": model, "created_at": timestamp}
