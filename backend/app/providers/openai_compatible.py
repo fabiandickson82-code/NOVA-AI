@@ -11,12 +11,19 @@ class ProviderRequestError(Exception):
     pass
 
 
+class ModelWithUsage(str):
+    def __new__(cls, value: str, usage=None):
+        instance = super().__new__(cls, value)
+        instance.usage = usage
+        return instance
+
+
 async def generate_reply(
     message: str,
     history: list[dict[str, str]] | None = None,
     *,
     transport: httpx.AsyncBaseTransport | None = None,
-) -> tuple[str, str, dict[str, int] | None]:
+) -> tuple[str, str]:
     """Call a hosted or local OpenAI-compatible endpoint; optional credentials stay server-side."""
     base_url = settings.ai_base_url.rstrip("/")
     if not base_url or not settings.ai_model:
@@ -73,7 +80,7 @@ async def generate_reply(
                     parsed[source_key] = value
             if parsed:
                 usage = parsed
-        return reply.strip(), selected_model, usage
+        return reply.strip(), ModelWithUsage(selected_model, usage)
     except ProviderRequestError:
         raise
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
