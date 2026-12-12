@@ -26,14 +26,14 @@ def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(
     now = utc_now().isoformat()
     with get_connection() as connection:
         row = connection.execute(
-            """SELECT users.id, users.username FROM sessions
+            """SELECT users.id, users.username, users.email FROM sessions
                JOIN users ON users.id=sessions.user_id
                WHERE sessions.token_hash=? AND sessions.expires_at>?""",
             (token_hash, now),
         ).fetchone()
     if row is None:
         raise HTTPException(status_code=401, detail="Session is invalid or expired. Sign in again.")
-    return {"id": row["id"], "username": row["username"]}
+    return {"id": row["id"], "username": row["username"], "email": row["email"]}
 
 
 def create_session(user_id: str) -> tuple[str, str]:
