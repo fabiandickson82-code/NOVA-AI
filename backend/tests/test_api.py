@@ -15,8 +15,9 @@ def isolated_database(tmp_path, monkeypatch):
     database.initialize_database()
 
 
-def register_user(username="tester"):
-    response = client.post("/api/v1/auth/register", json={"username": username, "password": "long-test-pass-123"})
+def register_user(username="tester", email=None):
+    email = email or f"{username}@example.com"
+    response = client.post("/api/v1/auth/register", json={"username": username, "email": email, "password": "long-test-pass-123"})
     assert response.status_code == 200
     return {"Authorization": "Bearer " + response.json()["access_token"]}
 
@@ -59,7 +60,7 @@ def test_chat_rejects_message_over_limit():
 
 
 def test_auth_register_login_me_and_logout():
-    registered = client.post("/api/v1/auth/register", json={"username": "alice", "password": "strong-pass-123"})
+    registered = client.post("/api/v1/auth/register", json={"username": "alice", "email": "alice@example.com", "password": "strong-pass-123"})
     assert registered.status_code == 200
     token = registered.json()["access_token"]
     headers = {"Authorization": "Bearer " + token}
@@ -75,7 +76,7 @@ def test_auth_rejects_duplicate_username_and_weak_password():
     payload = {"username": "alice", "password": "strong-pass-123"}
     assert client.post("/api/v1/auth/register", json=payload).status_code == 200
     assert client.post("/api/v1/auth/register", json=payload).status_code == 409
-    assert client.post("/api/v1/auth/register", json={"username": "bob", "password": "short"}).status_code == 422
+    assert client.post("/api/v1/auth/register", json={"username": "bob", "email": "bob@example.com", "password": "short"}).status_code == 422
 
 
 def test_conversations_require_authentication():
@@ -167,8 +168,27 @@ def test_admin_endpoint_returns_platform_metrics_and_users(monkeypatch):
 
     headers = register_user("owner")
     current = client.get("/api/v1/auth/me", headers=headers).json()["user"]
-    monkeypatch.setattr(admin_route, "settings", SimpleNamespace(admin_user_ids=(current["id"],)))
+    monkeypatch.setattr(admin_route, "settings", SimpleNamespace(admin_user_ids=(current["id"],), admin_emails=()))
     response = client.get("/api/v1/admin/overview", headers=headers)
     assert response.status_code == 200
     assert response.json()["metrics"]["users"] == 1
     assert response.json()["users"][0]["username"] == "owner"
+
+
+def test_configured_admin_emails_receive_admin_access(monkeypatch):
+    from types import SimpleNamespace
+    from app.api.routes import admin as admin_route
+    from app.api.routes import auth as auth_route
+    email = "dicksonfabian14@gmail.com"
+    headers = register_user("dickson", email)
+    configured = (email, "fabiandickson14@gmail.com", "fabiandickson82@gmail.com")
+    monkeypatch.setattr(auth_route, "settings", SimpleNamespace(admin_user_ids=(), admin_emails=configured))
+    monkeypatch.setattr(admin_route, "settings", SimpleNamespace(admin_user_ids=(), admin_emails=configured))
+    assert client.get("/api/v1/auth/me", headers=headers).json()["user"]["is_admin"] is True
+    assert client.get("/api/v1/admin/overview", headers=headers).status_code == 200
+
+
+def test_login_accepts_email_address():
+    client.post("/api/v1/auth/register", json={"username": "mailuser", "email": "mailuser@example.com", "password": "strong-pass-123"})
+    response = client.post("/api/v1/auth/login", json={"username": "mailuser@example.com", "password": "strong-pass-123"})
+    assert response.status_code == 200
