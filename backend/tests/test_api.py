@@ -38,3 +38,12 @@ def test_chat_returns_provider_response(monkeypatch):
         "reply": "Hello from NOVA test.",
         "model": "test-model",
     }
+
+def test_chat_rejects_whitespace_only_message():
+    response = client.post("/api/v1/chat", json={"message": "   "})
+    assert response.status_code == 422
+
+
+def test_chat_rejects_message_over_limit():
+    response = client.post("/api/v1/chat", json={"message": "x" * 12001})
+    assert response.status_code == 422
