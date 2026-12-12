@@ -120,6 +120,19 @@ async def add_message(conversation_id: str, request: MessageRequest, user=Depend
         )
 
     timestamp = now()
+    estimated_cost = None
+    if usage and usage.get("prompt_tokens") is not None and usage.get("completion_tokens") is not None:
+        with get_connection() as connection:
+            pricing = connection.execute(
+                "SELECT input_cost_per_1m, output_cost_per_1m FROM ai_model_pricing WHERE model_id=?",
+                (str(model),),
+            ).fetchone()
+        if pricing is not None:
+            estimated_cost = (
+                usage["prompt_tokens"] * pricing["input_cost_per_1m"]
+                + usage["completion_tokens"] * pricing["output_cost_per_1m"]
+            ) / 1_000_000
+
     with get_connection() as connection:
         connection.execute(
             "INSERT INTO messages (conversation_id, role, content, model, created_at) VALUES (?, 'user', ?, NULL, ?)",
