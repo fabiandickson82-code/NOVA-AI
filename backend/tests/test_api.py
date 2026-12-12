@@ -435,12 +435,12 @@ def test_usage_ledger_records_successful_chat_and_is_private(monkeypatch):
         json={"message": "Track this request"}, headers=alice,
     )
     assert response.status_code == 200
-    own = client.get("/api/v1/admin/usage/me", headers=alice)
+    own = client.get("/api/v1/usage/me", headers=alice)
     assert own.status_code == 200
     assert own.json()["usage"]["requests"] == 1
     assert own.json()["usage"]["total_tokens"] == 0
     assert own.json()["metering_status"] == "awaiting_provider_token_metadata"
-    other = client.get("/api/v1/admin/usage/me", headers=bob)
+    other = client.get("/api/v1/usage/me", headers=bob)
     assert other.status_code == 200
     assert other.json()["usage"]["requests"] == 0
 
