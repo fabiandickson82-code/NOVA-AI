@@ -268,7 +268,8 @@ async function loadAdminUsage(){
     if(!(result.users||[]).length){const empty=document.createElement('small');empty.textContent='No AI usage recorded yet.';panel.append(empty)}
   }catch(error){panel.textContent='Usage ledger unavailable: '+error.message}
 }
-\nasync function loadAdminModels(){
+
+async function loadAdminModels(){
   const panel=document.getElementById('adminModels');
   if(!panel)return;
   try{
