@@ -130,9 +130,9 @@ def test_unknown_conversation_returns_404():
 
 def test_provider_status_does_not_expose_secrets(monkeypatch):
     from types import SimpleNamespace
-    from app.core import config
+    from app.api.routes import system as system_route
 
-    monkeypatch.setattr(config, "settings", SimpleNamespace(ai_base_url="https://provider.example/v1", ai_api_key="super-secret-key", ai_model="nova-test-model"))
+    monkeypatch.setattr(system_route, "settings", SimpleNamespace(ai_base_url="https://provider.example/v1", ai_api_key="super-secret-key", ai_model="nova-test-model"))
     response = client.get("/api/v1/system/provider-status")
     assert response.status_code == 200
     assert response.json() == {
@@ -146,9 +146,9 @@ def test_provider_status_does_not_expose_secrets(monkeypatch):
 
 def test_provider_status_reports_missing_configuration(monkeypatch):
     from types import SimpleNamespace
-    from app.core import config
+    from app.api.routes import system as system_route
 
-    monkeypatch.setattr(config, "settings", SimpleNamespace(ai_base_url="", ai_api_key="", ai_model=""))
+    monkeypatch.setattr(system_route, "settings", SimpleNamespace(ai_base_url="", ai_api_key="", ai_model=""))
     response = client.get("/api/v1/system/provider-status")
     assert response.status_code == 200
     assert response.json()["configured"] is False
