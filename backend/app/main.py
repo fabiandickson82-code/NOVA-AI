@@ -13,6 +13,7 @@ from app.api.routes.subscriptions import router as subscriptions_router
 from app.api.routes.documents import router as documents_router
 from app.api.routes.code_studio import router as code_router
 from app.api.routes.research import router as research_router
+from app.api.routes.memory import router as memory_router
 from app.core.config import settings
 from app.core.database import initialize_database
 
@@ -48,6 +49,7 @@ app.include_router(subscriptions_router, prefix=settings.api_prefix)
 app.include_router(documents_router, prefix=settings.api_prefix)
 app.include_router(code_router, prefix=settings.api_prefix)
 app.include_router(research_router, prefix=settings.api_prefix)
+app.include_router(memory_router, prefix=settings.api_prefix)
 
 
 @app.get("/health", tags=["system"])
