@@ -157,7 +157,9 @@ function adminMarkup(){return `
     </div>
     <div class="panel-heading"><div><span class="eyebrow muted">USER MANAGEMENT</span><h3>Latest registered users</h3></div><button id="refreshAdmin" class="hero-cta" type="button">↻ Refresh</button></div>
     <div id="adminUsers" style="overflow:auto;margin-top:12px">Loading users…</div>
-    <p style="font-size:10px;color:#777990;margin-top:16px">This initial admin release is read-only. User suspension, plan controls, model settings and audit logs will be added in later stages.</p>
+    <div class="panel-heading" style="margin-top:28px"><div><span class="eyebrow muted">SECURITY HISTORY</span><h3>Administrator audit log</h3></div></div>
+    <div id="adminAudit" style="overflow:auto;margin-top:12px">Loading audit history…</div>
+    <p style="font-size:10px;color:#777990;margin-top:16px">Account status changes are recorded for administrator review. Plan controls, model settings and usage limits remain under development.</p>
   </section>`}
 async function loadAdminOverview(){
   const metrics=document.getElementById('adminMetrics'),users=document.getElementById('adminUsers');
@@ -194,6 +196,27 @@ async function loadAdminOverview(){
     });
     table.append(body);users.append(table);
     if(!data.users.length)users.textContent='No users registered yet.';
+    const auditPanel=document.getElementById('adminAudit');
+    if(auditPanel){
+      try{
+        const audit=await apiRequest('/api/v1/admin/audit?limit=30');
+        auditPanel.replaceChildren();
+        if(!audit.events.length){auditPanel.textContent='No administrator actions recorded yet.';}
+        else{
+          const log=document.createElement('table');log.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
+          const header=document.createElement('tr');
+          ['Action','Administrator','Target user','Date'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:11px;border-bottom:1px solid var(--line);color:#aaa';header.append(th)});
+          const thead=document.createElement('thead');thead.append(header);log.append(thead);
+          const body=document.createElement('tbody');
+          audit.events.forEach(event=>{
+            const tr=document.createElement('tr');
+            [event.action,event.admin_username,event.target_username||'Deleted user',event.created_at].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:11px;border-bottom:1px solid rgba(174,180,220,.08);color:#ddd';tr.append(td)});
+            body.append(tr);
+          });
+          log.append(body);auditPanel.append(log);
+        }
+      }catch(error){auditPanel.textContent='Audit history unavailable: '+error.message}
+    }
   }catch(error){metrics.textContent='Admin data unavailable: '+error.message;users.textContent='Access denied or API unavailable.'}
 }
 function placeholderMarkup(view,icon){return `<section class="recent-panel" style="max-width:760px;min-height:330px;display:grid;place-items:center;text-align:center"><div><div class="empty-symbol" style="font-size:36px">${icon}</div><h3 style="font:600 18px var(--display);margin:10px 0">Coming into focus</h3><p style="max-width:390px;color:#898ba4;font-size:11px;line-height:1.7">The ${views[view].title.toLowerCase()} interface is being prepared. This section will become active when its backend capability is implemented.</p><span class="status-pending" style="font-size:9px;letter-spacing:1px">NOT CONNECTED YET</span></div></section>`}
