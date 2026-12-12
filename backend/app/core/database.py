@@ -70,6 +70,13 @@ def initialize_database() -> None:
                 created_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_ai_usage_user_created ON ai_usage(user_id, created_at DESC);
+            CREATE TABLE IF NOT EXISTS ai_model_pricing (
+                model_id TEXT PRIMARY KEY,
+                input_cost_per_1m REAL NOT NULL CHECK(input_cost_per_1m >= 0),
+                output_cost_per_1m REAL NOT NULL CHECK(output_cost_per_1m >= 0),
+                currency TEXT NOT NULL DEFAULT 'TZS',
+                updated_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS ai_models (
                 id TEXT PRIMARY KEY,
                 name TEXT NOT NULL,
