@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from datetime import datetime, timezone
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.core.auth import get_current_user
 from app.core.config import settings
@@ -179,3 +179,48 @@ def admin_usage_summary(_admin=Depends(require_admin)):
                GROUP BY u.id ORDER BY requests DESC, u.created_at DESC"""
         ).fetchall()
     return {"summary": dict(totals), "users": [dict(row) for row in by_user]}
+
+
+
+class ModelPricingUpdate(BaseModel):
+    input_cost_per_1m: float = Field(ge=0, le=1000000000)
+    output_cost_per_1m: float = Field(ge=0, le=1000000000)
+
+
+@router.get("/pricing")
+def list_model_pricing(_admin=Depends(require_admin)):
+    with get_connection() as connection:
+        rows = connection.execute(
+            "SELECT model_id, input_cost_per_1m, output_cost_per_1m, currency, updated_at FROM ai_model_pricing ORDER BY model_id"
+        ).fetchall()
+    return {"pricing": [dict(row) for row in rows]}
+
+
+@router.put("/pricing/{model_id}")
+def update_model_pricing(model_id: str, request: ModelPricingUpdate, admin=Depends(require_admin)):
+    model_id = model_id.strip()
+    if not model_id or len(model_id) > 160 or any(char.isspace() for char in model_id):
+        raise HTTPException(status_code=422, detail="A valid model identifier is required.")
+    timestamp = datetime.now(timezone.utc).isoformat()
+    with get_connection() as connection:
+        connection.execute(
+            """INSERT INTO ai_model_pricing
+               (model_id, input_cost_per_1m, output_cost_per_1m, currency, updated_at)
+               VALUES (?, ?, ?, 'TZS', ?)
+               ON CONFLICT(model_id) DO UPDATE SET
+                 input_cost_per_1m=excluded.input_cost_per_1m,
+                 output_cost_per_1m=excluded.output_cost_per_1m,
+                 currency='TZS', updated_at=excluded.updated_at""",
+            (model_id, request.input_cost_per_1m, request.output_cost_per_1m, timestamp),
+        )
+        connection.execute(
+            "INSERT INTO admin_audit_logs (admin_user_id, action, details, created_at) VALUES (?, 'ai_model_pricing_updated', ?, ?)",
+            (admin["id"], "Updated TZS token rates for model: " + model_id, timestamp),
+        )
+    return {
+        "model_id": model_id,
+        "input_cost_per_1m": request.input_cost_per_1m,
+        "output_cost_per_1m": request.output_cost_per_1m,
+        "currency": "TZS",
+        "updated_at": timestamp,
+    }
