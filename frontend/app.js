@@ -157,6 +157,14 @@ function adminMarkup(){return `
     </div>
     <div class="panel-heading"><div><span class="eyebrow muted">USER MANAGEMENT</span><h3>Latest registered users</h3></div><button id="refreshAdmin" class="hero-cta" type="button">↻ Refresh</button></div>
     <div id="adminUsers" style="overflow:auto;margin-top:12px">Loading users…</div>
+    <div class="panel-heading" style="margin-top:28px"><div><span class="eyebrow muted">AI ENGINE</span><h3>Model management</h3></div></div>
+    <form id="modelForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:9px;margin:14px 0">
+      <input id="modelName" required maxlength="80" placeholder="Display name (e.g. Llama Local)" style="min-width:0;padding:11px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
+      <input id="modelId" required maxlength="160" placeholder="Model ID (e.g. llama3.2)" style="min-width:0;padding:11px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
+      <button class="hero-cta" type="submit">＋ Add model</button>
+    </form>
+    <p style="font-size:10px;color:#88899e;line-height:1.6">Register model identifiers supported by the server-side provider. API keys and endpoint addresses remain in backend environment settings.</p>
+    <div id="adminModels" style="overflow:auto;margin-top:12px">Loading models…</div>
     <div class="panel-heading" style="margin-top:28px"><div><span class="eyebrow muted">SECURITY HISTORY</span><h3>Administrator audit log</h3></div></div>
     <div id="adminAudit" style="overflow:auto;margin-top:12px">Loading audit history…</div>
     <p style="font-size:10px;color:#777990;margin-top:16px">Account status changes are recorded for administrator review. Plan controls, model settings and usage limits remain under development.</p>
@@ -217,7 +225,55 @@ async function loadAdminOverview(){
         }
       }catch(error){auditPanel.textContent='Audit history unavailable: '+error.message}
     }
+    await loadAdminModels();
+    document.getElementById('modelForm')?.addEventListener('submit',async event=>{
+      event.preventDefault();
+      const button=event.currentTarget.querySelector('button[type="submit"]');
+      button.disabled=true;
+      try{
+        await apiRequest('/api/v1/admin/models',{method:'POST',body:JSON.stringify({name:document.getElementById('modelName').value.trim(),model_id:document.getElementById('modelId').value.trim()})});
+        event.currentTarget.reset();notify('AI model registered');await loadAdminModels();
+      }catch(error){notify('Could not add model: '+error.message)}
+      finally{button.disabled=false}
+    });
+    document.getElementById('refreshAdmin')?.addEventListener('click',loadAdminOverview,{once:true});
   }catch(error){metrics.textContent='Admin data unavailable: '+error.message;users.textContent='Access denied or API unavailable.'}
+}
+async function loadAdminModels(){
+  const panel=document.getElementById('adminModels');
+  if(!panel)return;
+  try{
+    const result=await apiRequest('/api/v1/admin/models');
+    panel.replaceChildren();
+    if(!result.models.length){panel.textContent='No models registered. Add a model identifier above.';return}
+    result.models.forEach(model=>{
+      const row=document.createElement('div');
+      row.style.cssText='display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px;border:1px solid rgba(174,180,220,.12);border-radius:9px;margin:8px 0;background:#11121c';
+      const info=document.createElement('div');
+      const name=document.createElement('strong');name.textContent=model.name;name.style.cssText='display:block;color:#eee;font-size:12px';
+      const id=document.createElement('small');id.textContent=model.model_id;id.style.cssText='display:block;color:#88899e;margin-top:5px;font-size:10px';
+      info.append(name,id);
+      const actions=document.createElement('div');actions.style.cssText='display:flex;gap:7px;align-items:center';
+      if(model.is_active){const active=document.createElement('span');active.textContent='ACTIVE';active.style.cssText='font-size:9px;color:#83e6c5;letter-spacing:1px';actions.append(active)}
+      else{
+        const activate=document.createElement('button');activate.type='button';activate.className='hero-cta';activate.textContent='Activate';activate.style.cssText='padding:7px 10px;font-size:10px';
+        activate.addEventListener('click',async()=>{
+          activate.disabled=true;
+          try{await apiRequest('/api/v1/admin/models/'+encodeURIComponent(model.id)+'/activate',{method:'PATCH'});notify('Active model updated');await loadAdminModels()}
+          catch(error){notify('Could not activate model: '+error.message);activate.disabled=false}
+        });
+        actions.append(activate);
+      }
+      const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.style.cssText='padding:7px 9px;border:1px solid #59434b;border-radius:7px;background:transparent;color:#e7a6b1;font-size:10px;cursor:pointer';
+      remove.addEventListener('click',async()=>{
+        if(model.is_active){notify('Activate another model before removing this one');return}
+        remove.disabled=true;
+        try{await apiRequest('/api/v1/admin/models/'+encodeURIComponent(model.id),{method:'DELETE'});await loadAdminModels();notify('Model removed')}
+        catch(error){notify('Could not remove model: '+error.message);remove.disabled=false}
+      });
+      actions.append(remove);row.append(info,actions);panel.append(row);
+    });
+  }catch(error){panel.textContent='Model management unavailable: '+error.message}
 }
 function placeholderMarkup(view,icon){return `<section class="recent-panel" style="max-width:760px;min-height:330px;display:grid;place-items:center;text-align:center"><div><div class="empty-symbol" style="font-size:36px">${icon}</div><h3 style="font:600 18px var(--display);margin:10px 0">Coming into focus</h3><p style="max-width:390px;color:#898ba4;font-size:11px;line-height:1.7">The ${views[view].title.toLowerCase()} interface is being prepared. This section will become active when its backend capability is implemented.</p><span class="status-pending" style="font-size:9px;letter-spacing:1px">NOT CONNECTED YET</span></div></section>`}
 function wireChat(){
