@@ -15,6 +15,12 @@ def isolated_database(tmp_path, monkeypatch):
     database.initialize_database()
 
 
+def register_user(username="tester"):
+    response = client.post("/api/v1/auth/register", json={"username": username, "password": "long-test-pass-123"})
+    assert response.status_code == 200
+    return {"Authorization": "Bearer " + response.json()["access_token"]}
+
+
 def test_health_endpoint_returns_ok():
     response = client.get("/health")
     assert response.status_code == 200
@@ -29,7 +35,6 @@ def test_chat_rejects_empty_message():
 def test_chat_returns_clear_error_when_provider_is_not_configured(monkeypatch):
     async def no_provider(_message: str):
         raise chat_route.ProviderNotConfiguredError
-
     monkeypatch.setattr(chat_route, "generate_reply", no_provider)
     response = client.post("/api/v1/chat", json={"message": "Hello NOVA"})
     assert response.status_code == 503
@@ -39,7 +44,6 @@ def test_chat_returns_clear_error_when_provider_is_not_configured(monkeypatch):
 def test_chat_returns_provider_response(monkeypatch):
     async def fake_provider(_message: str):
         return "Hello from NOVA test.", "test-model"
-
     monkeypatch.setattr(chat_route, "generate_reply", fake_provider)
     response = client.post("/api/v1/chat", json={"message": "Hello NOVA"})
     assert response.status_code == 200
@@ -47,23 +51,47 @@ def test_chat_returns_provider_response(monkeypatch):
 
 
 def test_chat_rejects_whitespace_only_message():
-    response = client.post("/api/v1/chat", json={"message": "   "})
-    assert response.status_code == 422
+    assert client.post("/api/v1/chat", json={"message": "   "}).status_code == 422
 
 
 def test_chat_rejects_message_over_limit():
-    response = client.post("/api/v1/chat", json={"message": "x" * 12001})
-    assert response.status_code == 422
+    assert client.post("/api/v1/chat", json={"message": "x" * 12001}).status_code == 422
+
+
+def test_auth_register_login_me_and_logout():
+    registered = client.post("/api/v1/auth/register", json={"username": "alice", "password": "strong-pass-123"})
+    assert registered.status_code == 200
+    token = registered.json()["access_token"]
+    headers = {"Authorization": "Bearer " + token}
+    assert client.get("/api/v1/auth/me", headers=headers).json()["user"]["username"] == "alice"
+    logged_out = client.post("/api/v1/auth/logout", headers=headers)
+    assert logged_out.status_code == 200
+    assert client.get("/api/v1/auth/me", headers=headers).status_code == 401
+    login = client.post("/api/v1/auth/login", json={"username": "alice", "password": "strong-pass-123"})
+    assert login.status_code == 200
+
+
+def test_auth_rejects_duplicate_username_and_weak_password():
+    payload = {"username": "alice", "password": "strong-pass-123"}
+    assert client.post("/api/v1/auth/register", json=payload).status_code == 200
+    assert client.post("/api/v1/auth/register", json=payload).status_code == 409
+    assert client.post("/api/v1/auth/register", json={"username": "bob", "password": "short"}).status_code == 422
+
+
+def test_conversations_require_authentication():
+    assert client.get("/api/v1/conversations").status_code == 401
+    assert client.post("/api/v1/conversations", json={}).status_code == 401
 
 
 def test_conversation_create_list_and_retrieve():
-    created = client.post("/api/v1/conversations", json={})
+    headers = register_user()
+    created = client.post("/api/v1/conversations", json={}, headers=headers)
     assert created.status_code == 200
     conversation_id = created.json()["id"]
-    listed = client.get("/api/v1/conversations")
+    listed = client.get("/api/v1/conversations", headers=headers)
     assert listed.status_code == 200
     assert listed.json()["conversations"][0]["id"] == conversation_id
-    retrieved = client.get(f"/api/v1/conversations/{conversation_id}")
+    retrieved = client.get(f"/api/v1/conversations/{conversation_id}", headers=headers)
     assert retrieved.status_code == 200
     assert retrieved.json()["messages"] == []
 
@@ -72,19 +100,29 @@ def test_conversation_message_is_persisted(monkeypatch):
     async def fake_provider(_message: str, history=None):
         assert history == []
         return "Stored reply", "test-model"
-
     monkeypatch.setattr(conversations_route, "generate_reply", fake_provider)
-    conversation_id = client.post("/api/v1/conversations", json={}).json()["id"]
+    headers = register_user()
+    conversation_id = client.post("/api/v1/conversations", json={}, headers=headers).json()["id"]
     response = client.post(
         f"/api/v1/conversations/{conversation_id}/messages",
         json={"message": "Remember this thread"},
+        headers=headers,
     )
     assert response.status_code == 200
-    history = client.get(f"/api/v1/conversations/{conversation_id}").json()["messages"]
+    history = client.get(f"/api/v1/conversations/{conversation_id}", headers=headers).json()["messages"]
     assert [item["role"] for item in history] == ["user", "assistant"]
     assert history[1]["content"] == "Stored reply"
 
 
+def test_users_cannot_access_each_others_conversations():
+    alice = register_user("alice")
+    bob = register_user("bobby")
+    conversation_id = client.post("/api/v1/conversations", json={}, headers=alice).json()["id"]
+    assert client.get(f"/api/v1/conversations/{conversation_id}", headers=bob).status_code == 404
+    assert client.post(f"/api/v1/conversations/{conversation_id}/messages", json={"message": "steal"}, headers=bob).status_code == 404
+    assert client.get("/api/v1/conversations", headers=bob).json()["conversations"] == []
+
+
 def test_unknown_conversation_returns_404():
-    response = client.get("/api/v1/conversations/not-a-real-id")
-    assert response.status_code == 404
+    headers = register_user()
+    assert client.get("/api/v1/conversations/not-a-real-id", headers=headers).status_code == 404
