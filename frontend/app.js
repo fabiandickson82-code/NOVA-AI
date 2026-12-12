@@ -155,6 +155,8 @@ function adminMarkup(){return `
     <div id="adminMetrics" class="capability-grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));margin:22px 0">
       <div class="cap-card">Loading metrics…</div>
     </div>
+    <div class="panel-heading" style="margin-top:26px"><div><span class="eyebrow muted">USAGE & COST CONTROL</span><h3>AI consumption ledger</h3></div></div>
+    <div id="adminUsage" style="margin:12px 0 24px">Loading usage records…</div>
     <div class="panel-heading"><div><span class="eyebrow muted">USER MANAGEMENT</span><h3>Latest registered users</h3></div><button id="refreshAdmin" class="hero-cta" type="button">↻ Refresh</button></div>
     <div id="adminUsers" style="overflow:auto;margin-top:12px">Loading users…</div>
     <div class="panel-heading" style="margin-top:28px"><div><span class="eyebrow muted">AI ENGINE</span><h3>Model management</h3></div></div>
@@ -181,7 +183,7 @@ async function loadAdminOverview(){
       const count=document.createElement('b');count.textContent=String(value);count.style.cssText='display:block;font:600 26px var(--display);margin-top:12px;color:#b9a5ff';
       card.append(name,count);metrics.append(card);
     });
-    users.replaceChildren();
+    users.replaceChildren();\n    await loadAdminUsage();
     const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
     const head=document.createElement('tr');
     ['Username','Email','Account','Created','Action'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:12px;border-bottom:1px solid var(--line);color:#aaa';head.append(th)});
@@ -239,7 +241,33 @@ async function loadAdminOverview(){
     document.getElementById('refreshAdmin')?.addEventListener('click',loadAdminOverview,{once:true});
   }catch(error){metrics.textContent='Admin data unavailable: '+error.message;users.textContent='Access denied or API unavailable.'}
 }
-async function loadAdminModels(){
+
+async function loadAdminUsage(){
+  const panel=document.getElementById('adminUsage');
+  if(!panel)return;
+  try{
+    const result=await apiRequest('/api/v1/admin/usage/summary');
+    panel.replaceChildren();
+    const summary=result.summary||{};
+    const metrics=document.createElement('div');metrics.className='capability-grid';metrics.style.cssText='grid-template-columns:repeat(auto-fit,minmax(135px,1fr));margin-bottom:14px';
+    [['AI requests',summary.requests||0],['Reported tokens',summary.total_tokens||0],['Metered requests',summary.metered_requests||0],['Estimated cost',summary.estimated_cost==null?'Not configured':'TSh '+Number(summary.estimated_cost).toLocaleString()]].forEach(([label,value])=>{
+      const card=document.createElement('div');card.className='cap-card';
+      const small=document.createElement('small');small.textContent=label;
+      const strong=document.createElement('b');strong.textContent=String(value);strong.style.cssText='display:block;margin-top:10px;color:#b9a5ff;font:600 19px var(--display)';
+      card.append(small,strong);metrics.append(card);
+    });
+    panel.append(metrics);
+    const note=document.createElement('p');note.textContent='Token totals and costs are shown only when the AI provider reports authoritative usage. Current requests are logged, but provider token metering and pricing are not yet configured.';note.style.cssText='font-size:10px;line-height:1.6;color:#999ab0;margin:8px 0 14px';panel.append(note);
+    const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
+    const head=document.createElement('tr');['User','Requests','Reported tokens','Metered'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:10px;border-bottom:1px solid var(--line);color:#aaa';head.append(th)});
+    const thead=document.createElement('thead');thead.append(head);table.append(thead);
+    const body=document.createElement('tbody');
+    (result.users||[]).forEach(user=>{const tr=document.createElement('tr');[user.username,user.requests||0,user.total_tokens||0,user.metered_requests||0].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:10px;border-bottom:1px solid rgba(174,180,220,.08);color:#ddd';tr.append(td)});body.append(tr)});
+    table.append(body);panel.append(table);
+    if(!(result.users||[]).length){const empty=document.createElement('small');empty.textContent='No AI usage recorded yet.';panel.append(empty)}
+  }catch(error){panel.textContent='Usage ledger unavailable: '+error.message}
+}
+\nasync function loadAdminModels(){
   const panel=document.getElementById('adminModels');
   if(!panel)return;
   try{
