@@ -12,7 +12,8 @@ const views = {
   code: {title:'Code Studio'},
   research: {title:'Research'},
   memory: {title:'Memory'},
-  settings: {title:'Settings'}
+  settings: {title:'Settings'},
+  admin: {title:'Admin Center'}
 };
 function notify(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2600)}
 
@@ -66,7 +67,7 @@ function renderAuth(){
 }
 async function bootAuth(){
   if(!authToken()){renderAuth();return}
-  try{await apiRequest('/api/v1/auth/me');}
+  try{const result=await apiRequest('/api/v1/auth/me');document.getElementById('adminNav').hidden=!result.user.is_admin;}
   catch(_){sessionStorage.removeItem('nova_access_token');renderAuth();return}
 }
 function showView(view){
@@ -83,16 +84,18 @@ function showView(view){
     code:'Explore code, troubleshoot problems, and shape better software.',
     research:'Explore a topic and organize the questions worth asking.',
     memory:'Your preferences and saved context will live here, under your control.',
-    settings:'Manage your workspace, privacy, and connected services.'
+    settings:'Manage your workspace, privacy, and connected services.',
+    admin:'Manage NOVA users and monitor platform activity.'
   };
   const icons={chat:'✳',workbench:'▦',documents:'▤',code:'⌘',research:'◎',memory:'◈',settings:'⚙'};
   pageContent.innerHTML=`
     <div class="eyebrow"><span class="live-dot"></span> NOVA WORKSPACE</div>
     <div class="welcome-row" style="margin-top:12px"><div><h1>${data.title}<span>.</span></h1><p class="subheading">${descriptions[view]}</p></div></div>
-    ${view==='chat'?chatMarkup():view==='workbench'?workbenchMarkup():view==='settings'?settingsMarkup():placeholderMarkup(view,icons[view])}
+    ${view==='chat'?chatMarkup():view==='workbench'?workbenchMarkup():view==='settings'?settingsMarkup():view==='admin'?adminMarkup():placeholderMarkup(view,icons[view])}
     <footer class="footer"><span>© 2026 NOVA AI</span><span>BUILT FOR WHAT'S NEXT <i>✦</i></span></footer>`;
   if(view==='chat')wireChat();
   if(view==='settings')loadProviderStatus();
+  if(view==='admin')loadAdminOverview();
 }
 function chatMarkup(){return `
   <section class="recent-panel" style="min-height:510px;display:flex;flex-direction:column">
@@ -139,6 +142,41 @@ async function loadProviderStatus(){
     panel.append(heading,detail);
   }catch(error){panel.textContent='Could not check provider: '+error.message}
   refresh?.addEventListener('click',loadProviderStatus,{once:true});
+}
+function adminMarkup(){return `
+  <section class="recent-panel" style="padding:24px;max-width:1000px">
+    <div class="eyebrow muted">OWNER CONTROL PANEL</div>
+    <h3 style="font:600 20px var(--display);margin:10px 0">Platform overview</h3>
+    <p class="subheading">Live account and activity totals from the NOVA database.</p>
+    <div id="adminMetrics" class="capability-grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));margin:22px 0">
+      <div class="cap-card">Loading metrics…</div>
+    </div>
+    <div class="panel-heading"><div><span class="eyebrow muted">USER MANAGEMENT</span><h3>Latest registered users</h3></div><button id="refreshAdmin" class="hero-cta" type="button">↻ Refresh</button></div>
+    <div id="adminUsers" style="overflow:auto;margin-top:12px">Loading users…</div>
+    <p style="font-size:10px;color:#777990;margin-top:16px">This initial admin release is read-only. User suspension, plan controls, model settings and audit logs will be added in later stages.</p>
+  </section>`}
+async function loadAdminOverview(){
+  const metrics=document.getElementById('adminMetrics'),users=document.getElementById('adminUsers');
+  if(!metrics||!users)return;
+  try{
+    const data=await apiRequest('/api/v1/admin/overview');
+    metrics.replaceChildren();
+    [['Users',data.metrics.users],['Conversations',data.metrics.conversations],['Messages',data.metrics.messages],['Sessions',data.metrics.sessions]].forEach(([label,value])=>{
+      const card=document.createElement('div');card.className='cap-card';
+      const name=document.createElement('small');name.textContent=label;
+      const count=document.createElement('b');count.textContent=String(value);count.style.cssText='display:block;font:600 26px var(--display);margin-top:12px;color:#b9a5ff';
+      card.append(name,count);metrics.append(card);
+    });
+    users.replaceChildren();
+    const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
+    const head=document.createElement('tr');
+    ['Username','User ID','Created'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:12px;border-bottom:1px solid var(--line);color:#aaa';head.append(th)});
+    const thead=document.createElement('thead');thead.append(head);table.append(thead);
+    const body=document.createElement('tbody');
+    data.users.forEach(user=>{const tr=document.createElement('tr');[user.username,user.id,user.created_at].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:12px;border-bottom:1px solid rgba(174,180,220,.08);color:#ddd';tr.append(td)});body.append(tr)});
+    table.append(body);users.append(table);
+    if(!data.users.length)users.textContent='No users registered yet.';
+  }catch(error){metrics.textContent='Admin data unavailable: '+error.message;users.textContent='Access denied or API unavailable.'}
 }
 function placeholderMarkup(view,icon){return `<section class="recent-panel" style="max-width:760px;min-height:330px;display:grid;place-items:center;text-align:center"><div><div class="empty-symbol" style="font-size:36px">${icon}</div><h3 style="font:600 18px var(--display);margin:10px 0">Coming into focus</h3><p style="max-width:390px;color:#898ba4;font-size:11px;line-height:1.7">The ${views[view].title.toLowerCase()} interface is being prepared. This section will become active when its backend capability is implemented.</p><span class="status-pending" style="font-size:9px;letter-spacing:1px">NOT CONNECTED YET</span></div></section>`}
 function wireChat(){
