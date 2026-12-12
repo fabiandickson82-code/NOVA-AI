@@ -47,8 +47,6 @@ def initialize_database() -> None:
             );
             CREATE INDEX IF NOT EXISTS idx_messages_conversation
                 ON messages(conversation_id, id);
-            CREATE INDEX IF NOT EXISTS idx_conversations_user
-                ON conversations(user_id, updated_at);
         """)
         columns = {row["name"] for row in connection.execute("PRAGMA table_info(conversations)")}
         if "user_id" not in columns:
