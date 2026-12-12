@@ -84,3 +84,73 @@ def admin_audit_log(limit: int = 50, _admin=Depends(require_admin)):
             (limit,),
         ).fetchall()
     return {"events": [dict(row) for row in rows]}
+
+
+class AIModelCreate(BaseModel):
+    name: str
+    model_id: str
+
+
+@router.get("/models")
+def list_ai_models(_admin=Depends(require_admin)):
+    with get_connection() as connection:
+        rows = connection.execute(
+            "SELECT id, name, model_id, is_active, created_at FROM ai_models ORDER BY created_at DESC"
+        ).fetchall()
+    return {"models": [{**dict(row), "is_active": bool(row["is_active"])} for row in rows]}
+
+
+@router.post("/models")
+def create_ai_model(request: AIModelCreate, admin=Depends(require_admin)):
+    name = request.name.strip()
+    model_id = request.model_id.strip()
+    if not name or len(name) > 80 or not model_id or len(model_id) > 160:
+        raise HTTPException(status_code=422, detail="Model name and identifier are required (maximum 80 and 160 characters).")
+    if any(char.isspace() for char in model_id):
+        raise HTTPException(status_code=422, detail="Model identifier cannot contain spaces.")
+    from uuid import uuid4
+    model_key = uuid4().hex
+    with get_connection() as connection:
+        try:
+            connection.execute(
+                "INSERT INTO ai_models (id, name, model_id, is_active, created_at) VALUES (?, ?, ?, 0, ?)",
+                (model_key, name, model_id, datetime.now(timezone.utc).isoformat()),
+            )
+        except Exception as exc:
+            if "UNIQUE" in str(exc).upper():
+                raise HTTPException(status_code=409, detail="This model identifier is already registered.")
+            raise
+        connection.execute(
+            "INSERT INTO admin_audit_logs (admin_user_id, action, details, created_at) VALUES (?, 'ai_model_added', ?, ?)",
+            (admin["id"], "Registered AI model: " + model_id, datetime.now(timezone.utc).isoformat()),
+        )
+    return {"id": model_key, "name": name, "model_id": model_id, "is_active": False}
+
+
+@router.patch("/models/{model_id}/activate")
+def activate_ai_model(model_id: str, admin=Depends(require_admin)):
+    with get_connection() as connection:
+        target = connection.execute("SELECT id, model_id FROM ai_models WHERE id=?", (model_id,)).fetchone()
+        if target is None:
+            raise HTTPException(status_code=404, detail="AI model not found.")
+        connection.execute("UPDATE ai_models SET is_active=0")
+        connection.execute("UPDATE ai_models SET is_active=1 WHERE id=?", (model_id,))
+        connection.execute(
+            "INSERT INTO admin_audit_logs (admin_user_id, action, details, created_at) VALUES (?, 'ai_model_activated', ?, ?)",
+            (admin["id"], "Activated AI model: " + target["model_id"], datetime.now(timezone.utc).isoformat()),
+        )
+    return {"id": model_id, "model_id": target["model_id"], "is_active": True}
+
+
+@router.delete("/models/{model_id}")
+def delete_ai_model(model_id: str, admin=Depends(require_admin)):
+    with get_connection() as connection:
+        target = connection.execute("SELECT model_id FROM ai_models WHERE id=?", (model_id,)).fetchone()
+        if target is None:
+            raise HTTPException(status_code=404, detail="AI model not found.")
+        connection.execute("DELETE FROM ai_models WHERE id=?", (model_id,))
+        connection.execute(
+            "INSERT INTO admin_audit_logs (admin_user_id, action, details, created_at) VALUES (?, 'ai_model_deleted', ?, ?)",
+            (admin["id"], "Deleted AI model: " + target["model_id"], datetime.now(timezone.utc).isoformat()),
+        )
+    return {"id": model_id, "deleted": True}
