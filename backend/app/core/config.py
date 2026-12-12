@@ -20,6 +20,7 @@ class Settings:
     image_model: str = os.getenv("NOVA_IMAGE_MODEL", "")
     admin_user_ids: tuple[str, ...] = tuple(item.strip() for item in os.getenv("NOVA_ADMIN_USER_IDS", "").split(",") if item.strip())
     admin_emails: tuple[str, ...] = tuple(item.strip().lower() for item in os.getenv("NOVA_ADMIN_EMAILS", "").split(",") if item.strip())
+    allowed_hosts: tuple[str, ...] = tuple(item.strip() for item in os.getenv("NOVA_ALLOWED_HOSTS", "").split(",") if item.strip())
     allowed_origins: tuple[str, ...] = tuple(
         origin.strip()
         for origin in os.getenv(
