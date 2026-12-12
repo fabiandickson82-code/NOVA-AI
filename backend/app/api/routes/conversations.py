@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.core.auth import get_current_user
 from app.core.database import get_connection
+from app.api.routes.memory import get_memory_context
 from app.providers.openai_compatible import (
     ProviderNotConfiguredError,
     ProviderRequestError,
@@ -91,6 +92,9 @@ async def add_message(conversation_id: str, request: MessageRequest, user=Depend
             (conversation_id,),
         ).fetchall()
     history = [{"role": item["role"], "content": item["content"]} for item in previous_messages[-20:]]
+    saved_memory_context = get_memory_context(user["id"])
+    if saved_memory_context:
+        history.insert(0, {"role": "system", "content": saved_memory_context})
 
     try:
         reply, model = await generate_reply(request.message, history=history)
