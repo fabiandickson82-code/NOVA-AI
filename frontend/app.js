@@ -95,9 +95,10 @@ function showView(view){
   pageContent.innerHTML=`
     <div class="eyebrow"><span class="live-dot"></span> NOVA WORKSPACE</div>
     <div class="welcome-row" style="margin-top:12px"><div><h1>${data.title}<span>.</span></h1><p class="subheading">${descriptions[view]}</p></div></div>
-    ${view==='chat'?chatMarkup():view==='workbench'?workbenchMarkup():view==='settings'?settingsMarkup():view==='admin'?adminMarkup():placeholderMarkup(view,icons[view])}
+    ${view==='chat'?chatMarkup():view==='documents'?documentsMarkup():view==='workbench'?workbenchMarkup():view==='settings'?settingsMarkup():view==='admin'?adminMarkup():placeholderMarkup(view,icons[view])}
     <footer class="footer"><span>© 2026 NOVA AI</span><span>BUILT FOR WHAT'S NEXT <i>✦</i></span></footer>`;
   if(view==='chat')wireChat();
+  if(view==='documents')wireDocuments();
   if(view==='settings')loadProviderStatus();
   if(view==='admin')loadAdminOverview();
 }
@@ -431,6 +432,68 @@ function wireSubscriptionPlanForm(){
   });
 }
 
+function documentsMarkup(){return `
+  <section class="recent-panel" style="min-height:440px">
+    <div class="panel-heading"><div><span class="eyebrow muted">PRIVATE FILE LIBRARY</span><h3>Your documents</h3></div><span class="status-good">Account protected</span></div>
+    <p style="color:#9293a8;font-size:11px;line-height:1.7;margin:0 0 16px">Upload TXT, Markdown, CSV or JSON files (up to 1 MiB each). NOVA can answer questions using the selected document.</p>
+    <form id="documentUploadForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:15px;border:1px dashed rgba(174,180,220,.25);border-radius:10px;background:#11121d">
+      <input id="documentFile" type="file" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" required style="max-width:100%;color:#aaa;font-size:11px">
+      <button class="hero-cta" type="submit">Upload file ↗</button>
+      <small id="documentUploadStatus" style="color:#999"></small>
+    </form>
+    <div id="documentList" style="display:grid;gap:9px;margin-top:18px"><p style="color:#999;font-size:11px">Loading documents…</p></div>
+    <div id="documentQuestionBox" hidden style="margin-top:20px;padding:16px;border:1px solid rgba(153,130,255,.28);border-radius:10px;background:#151522">
+      <div class="eyebrow muted">ASK THIS DOCUMENT</div><b id="selectedDocumentName" style="display:block;margin:8px 0 12px;color:#eee;font-size:12px"></b>
+      <form id="documentAskForm" style="display:grid;gap:9px">
+        <textarea id="documentQuestion" rows="2" required maxlength="4000" placeholder="Ask a question about this file…" style="width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:#090a12;color:#fff"></textarea>
+        <button class="hero-cta" type="submit">Ask NOVA ↗</button>
+      </form>
+      <div id="documentAnswer" style="white-space:pre-wrap;color:#c9c8d9;font-size:12px;line-height:1.7;margin-top:12px"></div>
+    </div>
+  </section>`}
+async function wireDocuments(){
+  const list=document.getElementById('documentList');
+  const questionBox=document.getElementById('documentQuestionBox');
+  let selectedDocument=null;
+  async function request(path,options={}){
+    const response=await fetch(API_BASE+path,{...options,headers:{...(authToken()?{Authorization:'Bearer '+authToken()}:{}),...(options.headers||{})}});
+    const data=await response.json().catch(()=>({detail:'The API returned an unreadable response.'}));
+    if(!response.ok)throw new Error(data.detail||'Request failed');
+    return data;
+  }
+  async function refresh(){
+    try{
+      const data=await request('/api/v1/documents');list.replaceChildren();
+      if(!data.documents.length){list.textContent='No documents uploaded yet.';list.style.color='#999';return}
+      data.documents.forEach(doc=>{
+        const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px;border:1px solid rgba(174,180,220,.12);border-radius:9px';
+        const info=document.createElement('div');info.style.minWidth='0';
+        const name=document.createElement('b');name.textContent=doc.filename;name.style.cssText='display:block;color:#eee;font-size:11px;overflow-wrap:anywhere';
+        const meta=document.createElement('small');meta.textContent=(doc.size_bytes/1024).toFixed(1)+' KB · '+new Date(doc.created_at).toLocaleString();meta.style.cssText='display:block;color:#888;margin-top:4px;font-size:9px';info.append(name,meta);
+        const actions=document.createElement('div');actions.style.cssText='display:flex;gap:6px;flex-shrink:0';
+        const ask=document.createElement('button');ask.type='button';ask.className='hero-cta';ask.textContent='Ask';ask.style.cssText='padding:7px 10px;font-size:10px';
+        ask.addEventListener('click',()=>{selectedDocument=doc.id;document.getElementById('selectedDocumentName').textContent=doc.filename;document.getElementById('documentAnswer').textContent='';questionBox.hidden=false;document.getElementById('documentQuestion').focus()});
+        const remove=document.createElement('button');remove.type='button';remove.textContent='Delete';remove.style.cssText='padding:7px 10px;border:1px solid rgba(255,130,150,.3);border-radius:7px;background:transparent;color:#f0a0ad;font-size:10px';
+        remove.addEventListener('click',async()=>{if(!confirm('Delete '+doc.filename+'?'))return;remove.disabled=true;try{await request('/api/v1/documents/'+encodeURIComponent(doc.id),{method:'DELETE'});if(selectedDocument===doc.id){selectedDocument=null;questionBox.hidden=true}await refresh()}catch(error){notify('Delete failed: '+error.message);remove.disabled=false}});
+        actions.append(ask,remove);row.append(info,actions);list.append(row);
+      });
+    }catch(error){list.textContent='Could not load documents: '+error.message}
+  }
+  document.getElementById('documentUploadForm').addEventListener('submit',async event=>{
+    event.preventDefault();const input=document.getElementById('documentFile');const status=document.getElementById('documentUploadStatus');const file=input.files[0];if(!file)return;
+    const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;status.textContent='Uploading…';
+    try{const form=new FormData();form.append('file',file);await request('/api/v1/documents',{method:'POST',body:form});input.value='';status.textContent='Upload complete';notify('Document uploaded');await refresh()}
+    catch(error){status.textContent=error.message}
+    finally{button.disabled=false}
+  });
+  document.getElementById('documentAskForm').addEventListener('submit',async event=>{
+    event.preventDefault();if(!selectedDocument)return;const button=event.currentTarget.querySelector('button[type="submit"]');const answer=document.getElementById('documentAnswer');button.disabled=true;answer.textContent='NOVA is reading the document…';
+    try{const data=await request('/api/v1/documents/'+encodeURIComponent(selectedDocument)+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:document.getElementById('documentQuestion').value.trim()})});answer.textContent=data.reply+'\n\nMODEL · '+data.model}
+    catch(error){answer.textContent='Could not analyze document: '+error.message}
+    finally{button.disabled=false}
+  });
+  await refresh();
+}
 function placeholderMarkup(view,icon){return `<section class="recent-panel" style="max-width:760px;min-height:330px;display:grid;place-items:center;text-align:center"><div><div class="empty-symbol" style="font-size:36px">${icon}</div><h3 style="font:600 18px var(--display);margin:10px 0">Coming into focus</h3><p style="max-width:390px;color:#898ba4;font-size:11px;line-height:1.7">The ${views[view].title.toLowerCase()} interface is being prepared. This section will become active when its backend capability is implemented.</p><span class="status-pending" style="font-size:9px;letter-spacing:1px">NOT CONNECTED YET</span></div></section>`}
 function wireChat(){
   const apiBase=API_BASE;
