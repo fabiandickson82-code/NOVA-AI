@@ -65,7 +65,7 @@ def test_document_access_is_isolated_between_users():
     ("malware.exe", b"no", 415),
     ("empty.txt", b"   ", 422),
     ("invalid.json", b"{bad", 422),
-    ("bad-encoding.txt", b"\\xff", 422),
+    ("bad-encoding.txt", bytes([255]), 422),
 ])
 def test_upload_rejects_unsupported_or_invalid_files(filename, body, expected):
     headers = register("reject" + filename.split(".")[0].replace("-", ""))
