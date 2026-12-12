@@ -22,7 +22,8 @@ def initialize_database() -> None:
                 username TEXT NOT NULL COLLATE NOCASE UNIQUE,
                 email TEXT COLLATE NOCASE UNIQUE,
                 password_hash TEXT NOT NULL,
-                created_at TEXT NOT NULL
+                created_at TEXT NOT NULL,
+                is_active INTEGER NOT NULL DEFAULT 1
             );
             CREATE TABLE IF NOT EXISTS sessions (
                 token_hash TEXT PRIMARY KEY,
@@ -52,6 +53,8 @@ def initialize_database() -> None:
         user_columns = {row["name"] for row in connection.execute("PRAGMA table_info(users)")}
         if "email" not in user_columns:
             connection.execute("ALTER TABLE users ADD COLUMN email TEXT")
+        if "is_active" not in user_columns:
+            connection.execute("ALTER TABLE users ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1")
         connection.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email COLLATE NOCASE) WHERE email IS NOT NULL")
         columns = {row["name"] for row in connection.execute("PRAGMA table_info(conversations)")}
         if "user_id" not in columns:
