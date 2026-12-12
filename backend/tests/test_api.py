@@ -250,8 +250,7 @@ def test_admin_account_changes_are_recorded_in_audit_log(monkeypatch):
     assert audit.json()["events"][0]["target_username"] == "auditmember"
 
 
-@pytest.mark.asyncio
-async def test_openai_compatible_provider_sends_model_and_context(monkeypatch):
+def test_openai_compatible_provider_sends_model_and_context(monkeypatch):
     import httpx
     from types import SimpleNamespace
     from app.providers import openai_compatible as provider
@@ -269,11 +268,12 @@ async def test_openai_compatible_provider_sends_model_and_context(monkeypatch):
         captured["payload"] = __import__("json").loads(request.content)
         return httpx.Response(200, json={"choices": [{"message": {"content": "  NOVA response  "}}]})
 
-    reply, model = await provider.generate_reply(
+    import asyncio
+    reply, model = asyncio.run(provider.generate_reply(
         "New question",
         [{"role": "user", "content": "Earlier question"}, {"role": "assistant", "content": "Earlier answer"}],
         transport=httpx.MockTransport(handler),
-    )
+    ))
     assert reply == "NOVA response"
     assert model == "nova-model"
     assert captured["url"] == "https://api.example/v1/chat/completions"
@@ -283,18 +283,17 @@ async def test_openai_compatible_provider_sends_model_and_context(monkeypatch):
     assert len(captured["payload"]["messages"]) == 3
 
 
-@pytest.mark.asyncio
-async def test_openai_compatible_provider_rejects_missing_configuration(monkeypatch):
+def test_openai_compatible_provider_rejects_missing_configuration(monkeypatch):
     from types import SimpleNamespace
     from app.providers import openai_compatible as provider
 
     monkeypatch.setattr(provider, "settings", SimpleNamespace(ai_base_url="", ai_api_key="", ai_model=""))
+    import asyncio
     with pytest.raises(provider.ProviderNotConfiguredError):
-        await provider.generate_reply("Hello")
+        asyncio.run(provider.generate_reply("Hello"))
 
 
-@pytest.mark.asyncio
-async def test_openai_compatible_provider_sanitizes_http_errors(monkeypatch):
+def test_openai_compatible_provider_sanitizes_http_errors(monkeypatch):
     import httpx
     from types import SimpleNamespace
     from app.providers import openai_compatible as provider
@@ -308,12 +307,12 @@ async def test_openai_compatible_provider_sanitizes_http_errors(monkeypatch):
     def handler(_request):
         return httpx.Response(401, json={"error": {"message": "invalid secret"}})
 
+    import asyncio
     with pytest.raises(provider.ProviderRequestError):
-        await provider.generate_reply("Hello", transport=httpx.MockTransport(handler))
+        asyncio.run(provider.generate_reply("Hello", transport=httpx.MockTransport(handler)))
 
 
-@pytest.mark.asyncio
-async def test_openai_compatible_provider_rejects_empty_model_reply(monkeypatch):
+def test_openai_compatible_provider_rejects_empty_model_reply(monkeypatch):
     import httpx
     from types import SimpleNamespace
     from app.providers import openai_compatible as provider
@@ -327,5 +326,6 @@ async def test_openai_compatible_provider_rejects_empty_model_reply(monkeypatch)
     def handler(_request):
         return httpx.Response(200, json={"choices": [{"message": {"content": " "}}]})
 
+    import asyncio
     with pytest.raises(provider.ProviderRequestError):
-        await provider.generate_reply("Hello", transport=httpx.MockTransport(handler))
+        asyncio.run(provider.generate_reply("Hello", transport=httpx.MockTransport(handler)))
