@@ -17,17 +17,18 @@ async def generate_reply(
     *,
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> tuple[str, str]:
-    """Call an OpenAI-compatible chat completions endpoint; credentials remain server-side."""
+    """Call a hosted or local OpenAI-compatible endpoint; optional credentials stay server-side."""
     base_url = settings.ai_base_url.rstrip("/")
-    if not base_url or not settings.ai_api_key or not settings.ai_model:
+    if not base_url or not settings.ai_model:
         raise ProviderNotConfiguredError
 
     url = f"{base_url}/chat/completions"
     headers = {
-        "Authorization": f"Bearer {settings.ai_api_key}",
         "Content-Type": "application/json",
         "Accept": "application/json",
     }
+    if settings.ai_api_key:
+        headers["Authorization"] = f"Bearer {settings.ai_api_key}"
     messages = []
     for item in history or []:
         role = item.get("role")
