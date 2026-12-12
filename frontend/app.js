@@ -435,7 +435,7 @@ function wireSubscriptionPlanForm(){
 function documentsMarkup(){return `
   <section class="recent-panel" style="min-height:440px">
     <div class="panel-heading"><div><span class="eyebrow muted">PRIVATE FILE LIBRARY</span><h3>Your documents</h3></div><span class="status-good">Account protected</span></div>
-    <p style="color:#9293a8;font-size:11px;line-height:1.7;margin:0 0 16px">Upload TXT, Markdown, CSV or JSON files (up to 1 MiB each). NOVA can answer questions using the selected document.</p>
+    <p style="color:#9293a8;font-size:11px;line-height:1.7;margin:0 0 16px">Upload TXT, Markdown, CSV or JSON files (up to 1 MiB each). NOVA analyzes up to the first 30,000 characters of the selected document.</p>
     <form id="documentUploadForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:15px;border:1px dashed rgba(174,180,220,.25);border-radius:10px;background:#11121d">
       <input id="documentFile" type="file" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" required style="max-width:100%;color:#aaa;font-size:11px">
       <button class="hero-cta" type="submit">Upload file ↗</button>
