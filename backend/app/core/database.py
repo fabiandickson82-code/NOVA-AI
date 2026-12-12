@@ -96,6 +96,19 @@ def initialize_database() -> None:
             );
             CREATE INDEX IF NOT EXISTS idx_documents_user_created
                 ON documents(user_id, created_at DESC);
+            CREATE TABLE IF NOT EXISTS code_files (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                filename TEXT NOT NULL,
+                language TEXT NOT NULL,
+                content TEXT NOT NULL,
+                size_bytes INTEGER NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE(user_id, filename)
+            );
+            CREATE INDEX IF NOT EXISTS idx_code_files_user_updated
+                ON code_files(user_id, updated_at DESC);
             CREATE TABLE IF NOT EXISTS subscription_plans (
                 id TEXT PRIMARY KEY,
                 name TEXT NOT NULL,
