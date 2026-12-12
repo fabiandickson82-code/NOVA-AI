@@ -85,6 +85,17 @@ def initialize_database() -> None:
                 created_at TEXT NOT NULL
             );
             CREATE UNIQUE INDEX IF NOT EXISTS idx_ai_models_active ON ai_models(is_active) WHERE is_active=1;
+            CREATE TABLE IF NOT EXISTS documents (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                filename TEXT NOT NULL,
+                media_type TEXT NOT NULL,
+                content TEXT NOT NULL,
+                size_bytes INTEGER NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_documents_user_created
+                ON documents(user_id, created_at DESC);
             CREATE TABLE IF NOT EXISTS subscription_plans (
                 id TEXT PRIMARY KEY,
                 name TEXT NOT NULL,
