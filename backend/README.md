@@ -83,3 +83,14 @@ The GitHub Actions workflow runs these tests on backend changes.
 ## Current limitations
 
 SQLite conversation persistence is enabled by default at `backend/nova.db`; set `NOVA_DATABASE_PATH` to choose another location. Authentication and per-user conversation isolation are now implemented for the prototype. This is not production-hardened: rate limiting, account recovery, email verification, multi-factor authentication, secure cookie-based sessions, user quotas, streaming, backups, and production deployment are not implemented. Configure HTTPS and trusted CORS origins before any hosted use. Existing conversations created before account ownership was added have a null owner and are not visible to new accounts. Do not expose this development server publicly.
+
+## Document workspace
+
+Authenticated document endpoints are available under `/api/v1/documents`:
+
+- `POST /api/v1/documents` — upload UTF-8 TXT, MD, CSV or JSON using multipart field `file`.
+- `GET /api/v1/documents` — list the signed-in user's files.
+- `DELETE /api/v1/documents/{document_id}` — delete a file owned by the signed-in user.
+- `POST /api/v1/documents/{document_id}/ask` — ask the configured AI provider about a stored document.
+
+Uploads are limited to 1 MiB each. JSON files are validated before storage. Document records are scoped to their owner; other users cannot list, analyze or delete them. AI analysis includes at most the first 30,000 characters of a document to keep provider requests bounded. The provider must be configured for document questions; uploads and listing work without a live model.
