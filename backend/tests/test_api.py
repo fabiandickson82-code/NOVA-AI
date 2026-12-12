@@ -355,3 +355,32 @@ def test_local_openai_compatible_provider_does_not_require_api_key(monkeypatch):
     assert reply == "Local NOVA reply"
     assert model == "llama3.2"
     assert captured["authorization"] is None
+
+
+def test_admin_can_register_activate_and_delete_ai_models(monkeypatch):
+    from types import SimpleNamespace
+    from app.api.routes import admin as admin_route
+
+    headers = register_user("modeladmin", "modeladmin@example.com")
+    current = client.get("/api/v1/auth/me", headers=headers).json()["user"]
+    monkeypatch.setattr(admin_route, "settings", SimpleNamespace(admin_user_ids=(current["id"],), admin_emails=()))
+
+    created = client.post("/api/v1/admin/models", json={"name": "Llama Local", "model_id": "llama3.2"}, headers=headers)
+    assert created.status_code == 200
+    model_id = created.json()["id"]
+    assert client.get("/api/v1/admin/models", headers=headers).json()["models"][0]["model_id"] == "llama3.2"
+
+    activated = client.patch(f"/api/v1/admin/models/{model_id}/activate", headers=headers)
+    assert activated.status_code == 200
+    assert activated.json()["is_active"] is True
+    assert client.get("/api/v1/admin/models", headers=headers).json()["models"][0]["is_active"] is True
+
+    deleted = client.delete(f"/api/v1/admin/models/{model_id}", headers=headers)
+    assert deleted.status_code == 200
+    assert client.get("/api/v1/admin/models", headers=headers).json()["models"] == []
+
+
+def test_regular_user_cannot_manage_ai_models():
+    headers = register_user("modelmember")
+    assert client.get("/api/v1/admin/models", headers=headers).status_code == 403
+    assert client.post("/api/v1/admin/models", json={"name": "No", "model_id": "nope"}, headers=headers).status_code == 403
