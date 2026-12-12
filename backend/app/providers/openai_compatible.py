@@ -22,6 +22,16 @@ async def generate_reply(
     if not base_url or not settings.ai_model:
         raise ProviderNotConfiguredError
 
+    selected_model = settings.ai_model
+    try:
+        from app.core.database import get_connection
+        with get_connection() as connection:
+            active = connection.execute("SELECT model_id FROM ai_models WHERE is_active=1 LIMIT 1").fetchone()
+        if active:
+            selected_model = active["model_id"]
+    except Exception:
+        pass
+
     url = f"{base_url}/chat/completions"
     headers = {
         "Content-Type": "application/json",
@@ -37,7 +47,7 @@ async def generate_reply(
             messages.append({"role": role, "content": content})
     messages.append({"role": "user", "content": message})
     payload = {
-        "model": settings.ai_model,
+        "model": selected_model,
         "messages": messages,
         "temperature": 0.7,
     }
@@ -53,7 +63,7 @@ async def generate_reply(
         reply = data["choices"][0]["message"]["content"]
         if not isinstance(reply, str) or not reply.strip():
             raise ProviderRequestError
-        return reply.strip(), settings.ai_model
+        return reply.strip(), selected_model
     except ProviderRequestError:
         raise
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
