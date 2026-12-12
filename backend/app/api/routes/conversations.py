@@ -93,7 +93,8 @@ async def add_message(conversation_id: str, request: MessageRequest, user=Depend
     history = [{"role": item["role"], "content": item["content"]} for item in previous_messages[-20:]]
 
     try:
-        reply, model, usage = await generate_reply(request.message, history=history)
+        reply, model = await generate_reply(request.message, history=history)
+        usage = getattr(model, 'usage', None)
     except ProviderNotConfiguredError:
         raise HTTPException(
             status_code=503,
