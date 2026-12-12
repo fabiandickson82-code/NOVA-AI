@@ -131,3 +131,17 @@ Authenticated Code Studio endpoints are available under `/api/v1/code`:
 - `POST /assist` — ask the configured AI provider to explain, review or suggest a fix for source code. JSON fields: `action` (`explain`, `review`, or `fix`), `filename`, `code`, and optional `question`.
 
 Files are private per account, limited to 100 KB, and restricted to source/documentation extensions. Code is not executed by the server. Static parsing does not execute Python code; AI suggestions are not a substitute for running a proper test suite. AI assistance requires a configured provider and treats code as untrusted input.
+
+
+## Memory Library
+
+NOVA's user-controlled Memory Library is available under `/api/v1/memory`. Memories are created explicitly by the signed-in user; this version does not silently extract or auto-save personal details from chats.
+
+- `POST /api/v1/memory` — create a memory with `title`, `content`, optional `category` and `tags`.
+- `GET /api/v1/memory` — list memories; supports `q`, `category` and `limit` filters.
+- `GET /api/v1/memory/{memory_id}` — read one owned memory.
+- `PUT /api/v1/memory/{memory_id}` — edit an owned memory.
+- `PATCH /api/v1/memory/{memory_id}/pin?pinned=true|false` — pin or unpin a memory.
+- `DELETE /api/v1/memory/{memory_id}` — permanently delete an owned memory.
+
+Each account can store up to 500 memories. A memory supports a 120-character title, 5,000-character content and up to 10 tags. Saved memories are private to their owner and are never shared across accounts. Up to eight most recently updated/pinned memories are included as context in that user's conversation requests. Deleting a memory removes it from future context; it does not rewrite prior chat transcripts. Automatic memory extraction, expiry controls, export and semantic/vector search are not implemented yet.
