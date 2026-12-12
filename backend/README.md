@@ -1,0 +1,69 @@
+# NOVA AI Backend
+
+FastAPI service for NOVA AI. The first API milestone includes health reporting and a server-side OpenAI-compatible chat adapter.
+
+## Requirements
+
+- Python 3.10+
+- An API key and model endpoint from an OpenAI-compatible provider for live AI replies.
+
+## Run locally
+
+From the repository root:
+
+```bash
+python -m venv .venv
+```
+
+Activate the environment, then:
+
+```bash
+pip install -r backend/requirements.txt
+```
+
+Set the provider environment variables in your local shell (never commit real keys):
+
+- `NOVA_AI_BASE_URL`: provider API base URL, for example the provider's documented OpenAI-compatible base URL.
+- `NOVA_AI_API_KEY`: private API key.
+- `NOVA_AI_MODEL`: model identifier supported by that provider.
+- `NOVA_ALLOWED_ORIGINS`: comma-separated trusted frontend origins.
+
+Start the API:
+
+```bash
+cd backend
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+API docs: `http://127.0.0.1:8000/docs`  
+Health: `http://127.0.0.1:8000/health`
+
+Start the frontend in a second terminal from the repository root:
+
+```bash
+python -m http.server 5173 --directory frontend
+```
+
+Open `http://127.0.0.1:5173`.
+
+## Endpoints
+
+- `GET /health` — process health.
+- `POST /api/v1/chat` — accepts `{"message":"..."}` and returns `{"reply":"...","model":"..."}`.
+
+The browser sends chat messages to the local API. Provider credentials are read only by the backend. Without provider configuration, chat returns HTTP 503 rather than inventing an AI response.
+
+## Tests
+
+From `backend/`:
+
+```bash
+pip install -r requirements.txt
+pytest -q
+```
+
+The GitHub Actions workflow runs these tests on backend changes.
+
+## Current limitations
+
+No authentication, conversation persistence, rate limiting, user quotas, streaming, or production deployment is included in this first backend milestone. Do not expose this development server publicly.
