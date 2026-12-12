@@ -3,7 +3,7 @@
 **Your Intelligent AI Assistant**  
 Version: 1.0  
 Architecture: Hybrid AI System  
-Project status: Planning / Stage 1 not yet verified complete
+Project status: Stage 1 — Project Foundation in progress
 
 NOVA AI is a planned intelligent assistant with chat, document understanding, coding help, memory, image understanding, voice, web research, administration, and subscription capabilities.
 
@@ -57,8 +57,8 @@ A stage or feature is not complete merely because a screen or button exists. Com
 ## Current verified position
 
 - Repository created.
-- No roadmap stage is yet verified as complete.
-- Next work: Stage 1 — Project Foundation.
+- Stage 1 — Project Foundation is in progress; no stage is yet verified complete.
+- UX direction, initial wireframes, and architecture proposal are committed for owner review.
 - Do not mark a stage complete without evidence from implementation and tests.
 
 ## Architecture direction
