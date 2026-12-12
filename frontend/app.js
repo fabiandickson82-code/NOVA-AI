@@ -86,8 +86,7 @@ function wireChat(){
       if(!data.conversations.length){const empty=document.createElement('small');empty.textContent='No saved chats yet';empty.style.color='#898ba4';history.appendChild(empty);return}
       data.conversations.forEach(item=>{
         const button=document.createElement('button');
-        button.type='button';button.textContent=item.title;
-        button.title=item.title;
+        button.type='button';button.textContent=item.title;button.title=item.title;
         button.style.cssText='text-align:left;padding:9px 8px;border:1px solid rgba(174,180,220,.1);border-radius:8px;background:'+(item.id===activeConversation?'#292442':'transparent')+';color:#c9c8d9;font:10px var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer';
         button.addEventListener('click',()=>openConversation(item.id));
         history.appendChild(button);
@@ -128,11 +127,4 @@ function wireChat(){
     finally{input.disabled=false;input.focus();messages.scrollTop=messages.scrollHeight}
   });
   loadHistory();
-}\n\nCheck that the backend is running and an AI provider is configured.';
-    }finally{
-      input.disabled=false;
-      input.focus();
-      messages.scrollTop=messages.scrollHeight;
-    }
-  });
 }
