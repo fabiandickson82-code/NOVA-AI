@@ -83,8 +83,15 @@ async def add_message(conversation_id: str, request: MessageRequest):
     if exists is None:
         raise HTTPException(status_code=404, detail="Conversation not found.")
 
+    with get_connection() as connection:
+        previous_messages = connection.execute(
+            "SELECT role, content FROM messages WHERE conversation_id=? ORDER BY id",
+            (conversation_id,),
+        ).fetchall()
+    history = [{"role": item["role"], "content": item["content"]} for item in previous_messages[-20:]]
+
     try:
-        reply, model = await generate_reply(request.message)
+        reply, model = await generate_reply(request.message, history=history)
     except ProviderNotConfiguredError:
         raise HTTPException(
             status_code=503,
