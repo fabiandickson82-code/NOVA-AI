@@ -3,7 +3,7 @@
 **Your Intelligent AI Assistant**  
 Version: 1.0  
 Architecture: Hybrid AI System  
-Project status: Frontend foundation started — Stage 1 gates remain open
+Project status: Web UI and initial chat API scaffold committed — verification in progress
 
 NOVA AI is a planned intelligent assistant with chat, document understanding, coding help, memory, image understanding, voice, web research, administration, and subscription capabilities.
 
@@ -32,9 +32,9 @@ The complete 15-stage roadmap, deliverables, and acceptance criteria are maintai
 
 | Stage | Name | Status |
 |---|---|---|
-| 1 | Project Foundation | Not started |
+| 1 | Project Foundation | In progress |
 | 2 | AI Engine | Not started |
-| 3 | Backend Development | Not started |
+| 3 | Backend Development | Initial API scaffold started |
 | 4 | Frontend and UI | Not started |
 | 5 | Document Intelligence | Not started |
 | 6 | Coding Assistant | Not started |
@@ -58,7 +58,7 @@ A stage or feature is not complete merely because a screen or button exists. Com
 
 - Repository created.
 - Stage 1 — Project Foundation is in progress; no stage is yet verified complete.
-- UX direction, initial wireframes, and architecture proposal are committed for owner review.
+- UX direction, initial wireframes, and architecture proposal are committed for owner review.\n- Responsive web UI and initial FastAPI chat/health endpoints are committed.\n- Frontend chat calls the backend API; live AI requires server-side provider configuration.\n- Backend tests and GitHub Actions CI are configured; passing execution is still to be verified.
 - Do not mark a stage complete without evidence from implementation and tests.
 
 ## Architecture direction
@@ -69,7 +69,7 @@ A stage or feature is not complete merely because a screen or button exists. Com
 - AI capabilities: chat, documents, coding, vision, voice, and research.
 - Data layer: relational database, vector search, file storage, and user-controlled memory.
 
-Technology and provider choices will be finalized during Stage 1 design. Avoid locking the project to a single model vendor unless a documented decision requires it.
+The first backend adapter uses an OpenAI-compatible API contract so the provider can be changed through server-side environment settings. Final stack and provider decisions remain subject to Stage 1 review.
 
 ## Project principles
 
