@@ -126,3 +126,32 @@ def test_users_cannot_access_each_others_conversations():
 def test_unknown_conversation_returns_404():
     headers = register_user()
     assert client.get("/api/v1/conversations/not-a-real-id", headers=headers).status_code == 404
+
+
+def test_provider_status_does_not_expose_secrets(monkeypatch):
+    from app.core import config
+
+    monkeypatch.setattr(config.settings, "ai_base_url", "https://provider.example/v1")
+    monkeypatch.setattr(config.settings, "ai_api_key", "super-secret-key")
+    monkeypatch.setattr(config.settings, "ai_model", "nova-test-model")
+    response = client.get("/api/v1/system/provider-status")
+    assert response.status_code == 200
+    assert response.json() == {
+        "configured": True,
+        "provider": "OpenAI-compatible",
+        "model": "nova-test-model",
+        "message": "AI provider is configured.",
+    }
+    assert "super-secret-key" not in response.text
+
+
+def test_provider_status_reports_missing_configuration(monkeypatch):
+    from app.core import config
+
+    monkeypatch.setattr(config.settings, "ai_base_url", "")
+    monkeypatch.setattr(config.settings, "ai_api_key", "")
+    monkeypatch.setattr(config.settings, "ai_model", "")
+    response = client.get("/api/v1/system/provider-status")
+    assert response.status_code == 200
+    assert response.json()["configured"] is False
+    assert response.json()["model"] is None
