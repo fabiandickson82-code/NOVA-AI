@@ -17,7 +17,7 @@ def register(username):
     return {"Authorization": "Bearer " + response.json()["access_token"]}
 
 
-def add_capped_plan(headers, username, token_limit):
+def add_capped_plan(headers, username, token_limit, monkeypatch):
     from app.api.routes import subscriptions as subscriptions_route
     from types import SimpleNamespace
 
@@ -40,7 +40,7 @@ def test_capped_plan_blocks_chat_when_reported_tokens_reach_limit(tmp_path, monk
     monkeypatch.setenv("NOVA_DATABASE_PATH", str(tmp_path / "quota.db"))
     database.initialize_database()
     admin = register("quota_admin")
-    user_headers, user_id = add_capped_plan(admin, "quota", 100)
+    user_headers, user_id = add_capped_plan(admin, "quota", 100, monkeypatch)
     with database.get_connection() as connection:
         connection.execute(
             """INSERT INTO ai_usage
@@ -64,13 +64,13 @@ def test_capped_plan_blocks_when_prior_usage_cannot_be_metered(tmp_path, monkeyp
     monkeypatch.setenv("NOVA_DATABASE_PATH", str(tmp_path / "unmetered.db"))
     database.initialize_database()
     admin = register("unmetered_admin")
-    user_headers, user_id = add_capped_plan(admin, "unmetered", 500)
+    user_headers, user_id = add_capped_plan(admin, "unmetered", 500, monkeypatch)
     with database.get_connection() as connection:
         connection.execute(
             """INSERT INTO ai_usage
                (user_id,model_id,total_tokens,usage_reported,created_at)
                VALUES (?, ?, NULL, 0, ?)""",
-            (user_id, "unknown-model", "2026-12-13T00:00:00+00:00"),
+            (user_id, "unknown-model", datetime.now(timezone.utc).isoformat()),
         )
     async def should_not_run(_message, history=None):
         raise AssertionError("Provider must not be called when prior usage is unknown.")
@@ -88,7 +88,7 @@ def test_capped_plan_returns_remaining_quota_after_metered_chat(tmp_path, monkey
     monkeypatch.setenv("NOVA_DATABASE_PATH", str(tmp_path / "remaining.db"))
     database.initialize_database()
     admin = register("remaining_admin")
-    user_headers, _user_id = add_capped_plan(admin, "remaining", 100)
+    user_headers, _user_id = add_capped_plan(admin, "remaining", 100, monkeypatch)
     class MeteredModel(str):
         usage = {"prompt_tokens": 20, "completion_tokens": 10, "total_tokens": 30}
     async def fake_provider(_message, history=None):
