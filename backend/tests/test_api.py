@@ -462,3 +462,48 @@ def test_admin_usage_endpoint_requires_admin_and_aggregates(monkeypatch):
     assert summary.json()["summary"]["requests"] == 1
     assert any(row["username"] == "usage_member" and row["requests"] == 1 for row in summary.json()["users"])
     assert client.get("/api/v1/admin/usage/summary", headers=member).status_code == 403
+
+
+
+def test_usage_metering_status_reflects_actual_provider_metadata():
+    headers = register_user("meterstatus")
+    initial = client.get("/api/v1/usage/me", headers=headers)
+    assert initial.status_code == 200
+    assert initial.json()["metering_status"] == "no_usage_yet"
+    assert initial.json()["usage"]["metered_requests"] == 0
+
+    user = client.get("/api/v1/auth/me", headers=headers).json()["user"]
+    with database.get_connection() as connection:
+        connection.execute(
+            """INSERT INTO ai_usage
+               (user_id, model_id, prompt_tokens, completion_tokens, total_tokens,
+                usage_reported, estimated_cost, created_at)
+               VALUES (?, ?, ?, ?, ?, 1, ?, ?)""",
+            (user["id"], "metered-model", 12, 8, 20, 0.0, "2026-12-13T00:00:00+00:00"),
+        )
+    metered = client.get("/api/v1/usage/me", headers=headers)
+    assert metered.status_code == 200
+    assert metered.json()["metering_status"] == "provider_token_metadata_available"
+    assert metered.json()["usage"]["metered_requests"] == 1
+    assert metered.json()["usage"]["total_tokens"] == 20
+
+
+def test_usage_metering_status_reports_partial_metering():
+    headers = register_user("partialmeter")
+    user = client.get("/api/v1/auth/me", headers=headers).json()["user"]
+    with database.get_connection() as connection:
+        connection.executemany(
+            """INSERT INTO ai_usage
+               (user_id, model_id, prompt_tokens, completion_tokens, total_tokens,
+                usage_reported, estimated_cost, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            [
+                (user["id"], "metered-model", 10, 5, 15, 1, 0.0, "2026-12-13T00:00:00+00:00"),
+                (user["id"], "unmetered-model", None, None, None, 0, None, "2026-12-13T00:01:00+00:00"),
+            ],
+        )
+    response = client.get("/api/v1/usage/me", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["metering_status"] == "partially_metered"
+    assert response.json()["usage"]["requests"] == 2
+    assert response.json()["usage"]["metered_requests"] == 1
