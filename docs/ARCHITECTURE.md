@@ -1,8 +1,9 @@
 # NOVA AI — System Architecture
 
-**Status:** Architecture proposal for owner review  
+**Status:** APPROVED by project owner  
 **Phase:** 1 — Project Foundation  
 **Version:** 0.1  
+**Approved:** 2026-12-13  
 **Principle:** Modular hybrid architecture; provider-independent interfaces; secure-by-default boundaries.
 
 ## 1. Architecture goals
@@ -50,7 +51,7 @@ flowchart TB
     ORCH --> OBS
 ```
 
-The diagram is a logical design. It does not mean these services have already been implemented or deployed. Early development may run several logical modules inside one backend process to keep hosting and maintenance costs low.
+Early development may run several logical modules inside one backend process (modular monolith) to keep hosting and maintenance costs low.
 
 ## 3. Main components and responsibilities
 
@@ -60,7 +61,7 @@ The diagram is a logical design. It does not mean these services have already be
 - Clients handle presentation, user input, and session interaction. They must not contain provider secrets or enforce security decisions on their own.
 
 ### 3.2 Backend API
-- Proposed framework direction: FastAPI, subject to final stack approval.
+- Framework: FastAPI (approved for current phase).
 - Exposes versioned API endpoints to clients.
 - Validates requests and responses.
 - Enforces authentication, authorization, ownership, quotas, and rate limits.
@@ -97,15 +98,15 @@ Define stable internal interfaces for:
 - Web search and page retrieval.
 - Embeddings, when semantic retrieval is enabled.
 
-A provider can be replaced behind its adapter without changing client-facing API contracts. Provider choice, licenses, cost, and availability remain separate decisions.
+A provider can be replaced behind its adapter without changing client-facing API contracts.
 
 ### 3.6 Data services
-- **Relational database:** users, roles, conversations, messages, task metadata, subscriptions, and audit events.
-- **Private object storage:** uploaded documents and images; access must be authorized and time-limited where signed links are used.
-- **Vector index:** optional semantic retrieval for document chunks and user-approved memory. It must retain ownership metadata and support deletion.
-- **Background queue:** asynchronous document processing and other tasks that should not block an HTTP request.
+- **Relational database:** users, roles, conversations, messages, task metadata, subscriptions, and audit events (SQLite for prototype; Postgres planned for production).
+- **Private object storage:** uploaded documents and images when needed.
+- **Vector index:** optional semantic retrieval for document chunks and user-approved memory.
+- **Background queue:** asynchronous processing when required.
 
-For the first working release, prefer the fewest managed services possible. Do not introduce a separate vector database or queue until the chosen implementation needs it.
+Prefer the fewest managed services possible for the first release.
 
 ## 4. Key data flows
 
@@ -115,23 +116,21 @@ For the first working release, prefer the fewest managed services possible. Do n
 3. Conversation service stores the user message.
 4. Orchestrator assembles permitted context and calls the selected chat adapter.
 5. Assistant response is stored and returned to the client.
-6. If generation fails, the API returns a clear error and the conversation does not show a false successful response.
+6. If generation fails, the API returns a clear error and does not show a false successful response.
 
 ### Document question
-1. Client requests an upload destination or uploads through the authorized API.
-2. Backend validates size, extension, actual file type, and processing limits.
+1. Client uploads through the authorized API.
+2. Backend validates size, type, and limits.
 3. File is stored privately and linked to its owner.
-4. A background task extracts supported content.
-5. Document question retrieves only authorized chunks and sends bounded context to the model.
-6. Answer includes source/page references where extraction supports them.
-7. Unsupported, encrypted, oversized, or failed files receive explicit status and explanation.
+4. Content is extracted for supported formats.
+5. Questions use only authorized content with bounded context.
+6. Unsupported or failed files receive explicit status.
 
 ### Memory retrieval and deletion
-1. Only permitted memory is considered for a request.
-2. Memory records are scoped to the authenticated user and have provenance/consent metadata.
-3. Users can inspect and correct stored entries.
-4. Deletion removes the source record and associated derived/indexed entries according to the retention policy.
-5. Memory is not silently inferred from sensitive content.
+1. Only permitted memory is considered.
+2. Records are scoped to the authenticated user.
+3. Users can inspect, correct, and delete entries.
+4. Memory is not silently inferred from sensitive content.
 
 ### Research request
 1. Orchestrator asks the approved search adapter for results.
@@ -144,77 +143,54 @@ For the first working release, prefer the fewest managed services possible. Do n
 
 - TLS/HTTPS for all production traffic.
 - Secrets live only in server-side environment/secret storage; never in the client bundle or Git.
-- Passwords, if locally managed, use a modern password hashing algorithm; never reversible encryption.
+- Passwords use a modern password hashing algorithm; never reversible encryption.
 - Server-side authorization checks every user-owned object and admin operation.
 - Strict input validation, request size limits, rate limiting, and safe error messages.
 - File uploads are private, type-checked, size-limited, and processed with resource limits.
-- External model/search providers receive only the minimum necessary data; provider data handling must be reviewed before selection.
-- Retrieved documents and web pages are untrusted input and cannot override system or developer instructions.
+- Retrieved documents and web pages are untrusted input and cannot override system instructions.
 - Admin actions are role-protected and audited.
-- Logs must avoid passwords, tokens, raw secrets, and unnecessary sensitive user content.
-- Backups, retention, account deletion, and data export behavior must be defined before production.
+- Logs must avoid passwords, tokens, and unnecessary sensitive content.
 
 ## 6. Reliability and operations
 
-- Explicit connection and response timeouts for external providers.
-- Bounded retries with backoff only for retryable failures.
-- Idempotency for operations that may be retried, especially uploads, billing callbacks, and background jobs.
-- Clear task states: queued, processing, completed, failed, and cancelled where supported.
+- Explicit timeouts for external providers.
+- Bounded retries only for retryable failures.
+- Clear task states where asynchronous work exists.
 - Health/readiness checks for deployed services.
-- Structured logs and error identifiers that help diagnose failures without leaking private data.
-- Database migrations are versioned and tested.
-- Background jobs have retry limits and a visible terminal failure state.
+- Structured logs without leaking private data.
 
 ## 7. Initial deployment shape
 
-For a low-budget first release, prefer a modular monolith:
+Modular monolith for the first release:
 - One web client deployment.
-- One FastAPI backend deployment containing the logical application modules.
+- One FastAPI backend containing logical application modules.
 - One relational database.
-- Private file storage only when document/image upload is implemented.
-- A simple background worker/queue only when asynchronous processing is introduced.
-- External AI providers accessed through server-side adapters.
+- External AI providers via server-side adapters.
 
-Scale components separately only when measured load, reliability, or provider constraints justify it. Do not start with Kubernetes or a large microservice fleet without a demonstrated need.
+Scale components separately only when measured need justifies it.
 
-## 8. API and module boundaries
+## 8. API groups
 
-Proposed API groups (exact routes are finalized during backend design):
 - `/api/v1/auth/*`
-- `/api/v1/users/*`
 - `/api/v1/conversations/*`
 - `/api/v1/chat/*`
-- `/api/v1/files/*`
 - `/api/v1/documents/*`
 - `/api/v1/memory/*`
-- `/api/v1/tasks/*`
+- `/api/v1/code/*`
 - `/api/v1/research/*`
 - `/api/v1/subscriptions/*`
 - `/api/v1/admin/*`
+- `/api/v1/usage/*`
+- `/api/v1/images/*`
 
-All routes are proposals, not implemented endpoints. Admin routes require explicit role authorization. Public API contracts must not expose provider-specific implementation details.
+Admin routes require explicit role authorization.
 
-## 9. Decisions still open
+## 9. Architecture acceptance checklist
 
-These require explicit review and must not be silently treated as final:
-- Frontend framework and hosting.
-- Final backend framework/version and runtime.
-- Database engine and hosting.
-- Authentication/session strategy.
-- File/object storage provider.
-- Background worker/queue choice.
-- AI, vision, speech, embedding, and search providers.
-- Vector retrieval implementation and whether it is needed in the first release.
-- Deployment platform, region, budget, and backup policy.
-- Exact data retention and privacy policy.
+- [x] Owner approves component boundaries and modular-monolith starting approach.
+- [x] Owner approves the main data flows and trust boundaries.
+- [x] Technology choices are recorded in `docs/STACK_DECISIONS.md`.
+- [x] Security, privacy, and failure behavior are reflected in implementation plans.
+- [x] Cost and provider constraints are acknowledged (prefer free/local options first).
 
-## 10. Architecture acceptance checklist
-
-- [ ] Owner approves component boundaries and modular-monolith starting approach.
-- [ ] Owner approves the main data flows and trust boundaries.
-- [ ] Technology choices are recorded in a separate decision record.
-- [ ] API contracts and data model are designed before implementation.
-- [ ] Security, privacy, and failure behavior are reflected in implementation plans.
-- [ ] Cost and provider constraints are reviewed before selecting external services.
-
-**Current status:** Architecture proposal documented for review. No runtime components or APIs have been implemented by this document.
+**Decision:** Approved by project owner on 2026-12-13.
