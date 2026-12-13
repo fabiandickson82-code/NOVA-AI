@@ -5,8 +5,7 @@ This guide describes the repository as it currently exists. It does not imply th
 ## Requirements
 
 - Python 3.10 or newer (CI currently tests Python 3.12).
-- Git.
-- A modern browser.
+- Git and a modern browser.
 - Node.js only for the frontend JavaScript syntax check in CI.
 - Optional: Ollama or an OpenAI-compatible hosted model endpoint.
 
@@ -37,23 +36,18 @@ pip install -r backend/requirements.txt
 cp backend/.env.example backend/.env
 ```
 
-On Windows, copy the example with:
-```powershell
-Copy-Item backend/.env.example backend/.env
-```
-
-Edit `backend/.env`. Never commit real API keys.
+On Windows, use `Copy-Item backend/.env.example backend/.env`.
 
 ## 2. Configure a chat provider
 
-For a local Ollama instance on the same computer as the backend:
+For local Ollama on the same computer as the backend:
 ```env
 NOVA_AI_BASE_URL=http://127.0.0.1:11434/v1
 NOVA_AI_API_KEY=
 NOVA_AI_MODEL=llama3.2
 ```
 
-For a hosted OpenAI-compatible provider, use its documented HTTPS base URL, private API key and model identifier. Do not put credentials in `frontend/app.js`.
+For a hosted OpenAI-compatible provider, use its documented HTTPS base URL, private API key and model identifier. Never put credentials in `frontend/app.js`.
 
 ## 3. Start the API
 
@@ -63,18 +57,16 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 - Health: http://127.0.0.1:8000/health
-- Interactive API documentation: http://127.0.0.1:8000/docs
+- API documentation: http://127.0.0.1:8000/docs
 
 ## 4. Start the web client
 
-In a second terminal, from the repository root:
+In a second terminal, from repository root:
 ```bash
 python -m http.server 5173 --directory frontend
 ```
 
-Open http://127.0.0.1:5173.
-
-The frontend defaults to the API at `http://127.0.0.1:8000`. For a different API origin, set `window.NOVA_API_BASE` before loading `app.js` using a deployment-specific configuration file. Configure the backend CORS allowlist to match the frontend origin.
+Open http://127.0.0.1:5173. The frontend defaults to API origin `http://127.0.0.1:8000`. Configure the backend CORS allowlist to match the actual frontend origin.
 
 ## 5. Run checks
 
@@ -88,9 +80,8 @@ GitHub Actions runs the backend test suite and frontend JavaScript syntax check 
 
 ## Security notes
 
-- Keep `backend/.env` private; the root and backend ignore rules exclude environment files.
+- Keep `backend/.env` private; ignore rules exclude environment files.
 - Do not expose a development server directly to the public internet.
 - Use HTTPS, trusted CORS origins and allowed hosts in production.
 - Use persistent managed storage and tested backups before production.
-- SQLite local data is not a substitute for production backup and recovery.
-- The current app is not yet production-hardened; see `backend/README.md` and `ROADMAP.md` for known limitations.
+- The current app is not yet production-hardened; see `backend/README.md` and `ROADMAP.md`.

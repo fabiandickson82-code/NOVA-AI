@@ -21,9 +21,9 @@ Do not force-push shared branches or commit secrets.
 
 ## Definition of Done
 
-A feature is not DONE merely because a route, screen, or design exists. Require:
+A feature is not DONE merely because a route, screen or design exists. Require:
 - Working end-to-end behavior.
-- Server-side authentication and ownership checks where user data is involved.
+- Server-side authentication and ownership checks for user data.
 - Input validation and safe failure behavior.
 - Automated tests for success, invalid input, authorization and provider failure as applicable.
 - Documentation and configuration examples.
@@ -33,9 +33,9 @@ A feature is not DONE merely because a route, screen, or design exists. Require:
 ## Current repository baseline
 
 - Default branch: `main`.
-- Current API framework: FastAPI.
+- API framework: FastAPI.
 - Frontend: static HTML/CSS/JavaScript.
 - Backend tests: pytest.
 - CI: GitHub Actions workflow `.github/workflows/backend-ci.yml`.
 
-Branch protection, required reviewers and repository-level security settings have not been verified in this record. Confirm them in GitHub repository settings before treating governance controls as complete.
+Branch protection, required reviewers and repository-level security settings have not been verified here. Confirm them in GitHub repository settings before treating governance controls as complete.
