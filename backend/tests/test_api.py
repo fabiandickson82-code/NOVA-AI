@@ -29,7 +29,7 @@ def test_health_endpoint_returns_ok():
 
 
 def test_chat_rejects_empty_message():
-    response = client.post("/api/v1/chat", json={"message": ""})
+    response = client.post("/api/v1/chat", headers=register_user("chat_empty"), json={"message": ""})
     assert response.status_code == 422
 
 
@@ -37,7 +37,7 @@ def test_chat_returns_clear_error_when_provider_is_not_configured(monkeypatch):
     async def no_provider(_message: str):
         raise chat_route.ProviderNotConfiguredError
     monkeypatch.setattr(chat_route, "generate_reply", no_provider)
-    response = client.post("/api/v1/chat", json={"message": "Hello NOVA"})
+    response = client.post("/api/v1/chat", headers=register_user("chat_no_provider"), json={"message": "Hello NOVA"})
     assert response.status_code == 503
     assert "not configured" in response.json()["detail"]
 
@@ -46,17 +46,17 @@ def test_chat_returns_provider_response(monkeypatch):
     async def fake_provider(_message: str):
         return "Hello from NOVA test.", "test-model"
     monkeypatch.setattr(chat_route, "generate_reply", fake_provider)
-    response = client.post("/api/v1/chat", json={"message": "Hello NOVA"})
+    response = client.post("/api/v1/chat", headers=register_user("chat_provider"), json={"message": "Hello NOVA"})
     assert response.status_code == 200
     assert response.json() == {"reply": "Hello from NOVA test.", "model": "test-model"}
 
 
 def test_chat_rejects_whitespace_only_message():
-    assert client.post("/api/v1/chat", json={"message": "   "}).status_code == 422
+    assert client.post("/api/v1/chat", headers=register_user("chat_whitespace"), json={"message": "   "}).status_code == 422
 
 
 def test_chat_rejects_message_over_limit():
-    assert client.post("/api/v1/chat", json={"message": "x" * 12001}).status_code == 422
+    assert client.post("/api/v1/chat", headers=register_user("chat_long"), json={"message": "x" * 12001}).status_code == 422
 
 
 def test_auth_register_login_me_and_logout():
@@ -462,3 +462,48 @@ def test_admin_usage_endpoint_requires_admin_and_aggregates(monkeypatch):
     assert summary.json()["summary"]["requests"] == 1
     assert any(row["username"] == "usage_member" and row["requests"] == 1 for row in summary.json()["users"])
     assert client.get("/api/v1/admin/usage/summary", headers=member).status_code == 403
+
+
+
+def test_usage_metering_status_reflects_actual_provider_metadata():
+    headers = register_user("meterstatus")
+    initial = client.get("/api/v1/usage/me", headers=headers)
+    assert initial.status_code == 200
+    assert initial.json()["metering_status"] == "no_usage_yet"
+    assert initial.json()["usage"]["metered_requests"] == 0
+
+    user = client.get("/api/v1/auth/me", headers=headers).json()["user"]
+    with database.get_connection() as connection:
+        connection.execute(
+            """INSERT INTO ai_usage
+               (user_id, model_id, prompt_tokens, completion_tokens, total_tokens,
+                usage_reported, estimated_cost, created_at)
+               VALUES (?, ?, ?, ?, ?, 1, ?, ?)""",
+            (user["id"], "metered-model", 12, 8, 20, 0.0, "2026-12-13T00:00:00+00:00"),
+        )
+    metered = client.get("/api/v1/usage/me", headers=headers)
+    assert metered.status_code == 200
+    assert metered.json()["metering_status"] == "provider_token_metadata_available"
+    assert metered.json()["usage"]["metered_requests"] == 1
+    assert metered.json()["usage"]["total_tokens"] == 20
+
+
+def test_usage_metering_status_reports_partial_metering():
+    headers = register_user("partialmeter")
+    user = client.get("/api/v1/auth/me", headers=headers).json()["user"]
+    with database.get_connection() as connection:
+        connection.executemany(
+            """INSERT INTO ai_usage
+               (user_id, model_id, prompt_tokens, completion_tokens, total_tokens,
+                usage_reported, estimated_cost, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            [
+                (user["id"], "metered-model", 10, 5, 15, 1, 0.0, "2026-12-13T00:00:00+00:00"),
+                (user["id"], "unmetered-model", None, None, None, 0, None, "2026-12-13T00:01:00+00:00"),
+            ],
+        )
+    response = client.get("/api/v1/usage/me", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["metering_status"] == "partially_metered"
+    assert response.json()["usage"]["requests"] == 2
+    assert response.json()["usage"]["metered_requests"] == 1

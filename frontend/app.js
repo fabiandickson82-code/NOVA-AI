@@ -210,7 +210,7 @@ function adminMarkup(){return `
     <div id="adminModels" style="overflow:auto;margin-top:12px">Loading models…</div>
     <div class="panel-heading" style="margin-top:28px"><div><span class="eyebrow muted">SECURITY HISTORY</span><h3>Administrator audit log</h3></div></div>
     <div id="adminAudit" style="overflow:auto;margin-top:12px">Loading audit history…</div>
-    <p style="font-size:10px;color:#777990;margin-top:16px">Account status changes are recorded for administrator review. Payment gateway integration and automatic token-limit enforcement are still pending.</p>
+    <p style="font-size:10px;color:#777990;margin-top:16px">Account status changes are recorded for administrator review. Token quotas are enforced for capped plans; payment gateway integration is still pending.</p>
   </section>`}
 async function loadAdminOverview(){
   const metrics=document.getElementById('adminMetrics'),users=document.getElementById('adminUsers');

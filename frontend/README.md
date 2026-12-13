@@ -1,31 +1,30 @@
 # NOVA AI Frontend
 
-A dependency-free first web interface for the NOVA AI workspace.
+A dependency-free responsive web client for the NOVA AI workspace.
 
 ## Run locally
 
-From the repository root:
-
+From repository root:
 ```bash
-python -m http.server 8000 --directory frontend
+python -m http.server 5173 --directory frontend
 ```
 
-Open `http://localhost:8000` in a browser.
+Open http://localhost:5173. Start the FastAPI backend separately as described in [the project setup guide](../docs/SETUP.md).
 
 ## Current implementation
 
-- Responsive dark-premium workspace shell.
-- Navigation between Overview, Chat, Workbench, Documents, Code Studio, Research, Memory, and Settings.
-- Local chat interaction preview.
-- Mobile navigation drawer and reduced-motion support.
+- Dark Premium workspace shell with violet and cyan accents.
+- Responsive navigation and mobile drawer.
+- Account registration and login flows connected to the backend.
+- Chat and saved conversation integration.
+- Documents, Code Studio, Research, Memory, Image Studio, Settings and Admin Center screens.
+- API requests use a configurable API base and bearer session token.
+- Provider credentials remain on the backend.
 
 ## Important limitations
 
-- Chat is a local UI preview. It does not call an AI model or send messages to a server.
-- Authentication, persistence, document upload, provider integration, voice, image understanding, and research are not implemented.
-- Do not enter confidential information into this preview.
-- External Google Fonts are optional; system fallback fonts are used if unavailable.
+A screen or API route does not by itself prove that a capability is production-ready. Live chat, image generation, document analysis and research require their respective provider configuration. Speech input/output and full image understanding are not yet verified end-to-end. Some administrative, billing and subscription workflows still need complete UI integration and production-grade payment verification.
 
-## Next integration milestone
+The frontend currently stores the bearer token in sessionStorage. Treat this as a prototype session approach; production should move to secure HttpOnly cookies with appropriate CSRF protection.
 
-Connect a server-side chat API and provider adapter. API keys must remain on the server and must never be placed in browser JavaScript.
+Never place API keys or other provider secrets in browser JavaScript.

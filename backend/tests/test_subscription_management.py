@@ -84,3 +84,47 @@ def test_deactivated_plan_is_not_listed_or_assignable(monkeypatch):
         "plan_id": plan["id"], "status": "active",
     })
     assert rejected.status_code == 422
+
+
+def test_expired_active_subscription_is_marked_expired_on_user_read(monkeypatch):
+    admin_headers = register("expiryadmin")
+    make_admin(monkeypatch, admin_headers)
+    plan = client.post("/api/v1/subscriptions/admin/plans", headers=admin_headers, json={
+        "name": "Time Limited", "billing_period": "monthly",
+    }).json()
+    user_headers = register("expiryuser")
+    user = client.get("/api/v1/auth/me", headers=user_headers).json()["user"]
+    assigned = client.post(f"/api/v1/subscriptions/admin/users/{user['id']}", headers=admin_headers, json={
+        "plan_id": plan["id"], "status": "active", "duration_days": 30,
+    })
+    assert assigned.status_code == 200
+    with database.get_connection() as connection:
+        connection.execute(
+            "UPDATE user_subscriptions SET ends_at=? WHERE id=?",
+            ("2000-01-01T00:00:00+00:00", assigned.json()["id"]),
+        )
+    current = client.get("/api/v1/subscriptions/me", headers=user_headers)
+    assert current.status_code == 200
+    assert current.json()["subscription"]["status"] == "expired"
+
+
+def test_admin_subscription_list_expires_due_active_subscriptions(monkeypatch):
+    admin_headers = register("expirylistadmin")
+    make_admin(monkeypatch, admin_headers)
+    plan = client.post("/api/v1/subscriptions/admin/plans", headers=admin_headers, json={
+        "name": "Expiring Plan", "billing_period": "monthly",
+    }).json()
+    user_headers = register("expirylistuser")
+    user = client.get("/api/v1/auth/me", headers=user_headers).json()["user"]
+    assigned = client.post(f"/api/v1/subscriptions/admin/users/{user['id']}", headers=admin_headers, json={
+        "plan_id": plan["id"], "status": "active", "duration_days": 30,
+    }).json()
+    with database.get_connection() as connection:
+        connection.execute(
+            "UPDATE user_subscriptions SET ends_at=? WHERE id=?",
+            ("2000-01-01T00:00:00+00:00", assigned["id"]),
+        )
+    listed = client.get("/api/v1/subscriptions/admin/users", headers=admin_headers)
+    assert listed.status_code == 200
+    item = next(row for row in listed.json()["subscriptions"] if row["id"] == assigned["id"])
+    assert item["status"] == "expired"

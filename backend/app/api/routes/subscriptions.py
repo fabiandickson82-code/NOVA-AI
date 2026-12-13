@@ -36,6 +36,18 @@ def _now():
     return datetime.now(timezone.utc)
 
 
+
+
+def _expire_due_subscriptions(connection, timestamp: str) -> None:
+    """Mark time-limited active subscriptions as expired before exposing them."""
+    connection.execute(
+        """UPDATE user_subscriptions
+           SET status='expired', updated_at=?
+           WHERE status='active' AND ends_at IS NOT NULL AND ends_at<=?""",
+        (timestamp, timestamp),
+    )
+
+
 def _plan(row):
     item = dict(row)
     item["is_active"] = bool(item["is_active"])
@@ -54,6 +66,7 @@ def list_plans(_user=Depends(get_current_user)):
 @router.get("/me")
 def my_subscription(user=Depends(get_current_user)):
     with get_connection() as connection:
+        _expire_due_subscriptions(connection, _now().isoformat())
         row = connection.execute(
             """SELECT s.id, s.status, s.starts_at, s.ends_at, s.payment_reference, s.created_at,
                       p.id AS plan_id, p.name AS plan_name, p.description, p.price_tzs,
@@ -136,6 +149,7 @@ def set_plan_status(plan_id: str, is_active: bool, admin=Depends(require_admin))
 @router.get("/admin/users")
 def admin_list_subscriptions(_admin=Depends(require_admin)):
     with get_connection() as connection:
+        _expire_due_subscriptions(connection, _now().isoformat())
         rows = connection.execute(
             """SELECT s.id,s.user_id,u.username,u.email,s.plan_id,p.name AS plan_name,
                       s.status,s.starts_at,s.ends_at,s.payment_reference,s.created_at
