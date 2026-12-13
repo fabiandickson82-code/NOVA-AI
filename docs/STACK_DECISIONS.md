@@ -1,9 +1,9 @@
 # NOVA AI — Technology Stack Decisions
 
-**Status:** Working decisions for the current prototype  
+**Status:** APPROVED by project owner  
 **Phase:** 1 — Project Foundation  
 **Date recorded:** 2026-12-13  
-**Note:** These reflect what is already implemented. Owner may still formally approve or change them.
+**Approved:** 2026-12-13
 
 ## Summary
 
@@ -59,5 +59,5 @@
 
 ## Acceptance
 
-- [ ] Owner has reviewed these choices.
-- [ ] Any required changes are recorded in a follow-up commit or issue.
+- [x] Owner has reviewed these choices.
+- [x] Approved for continued development of the prototype and subsequent stages under this stack unless explicitly revised.
