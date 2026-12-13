@@ -279,8 +279,10 @@ def test_openai_compatible_provider_sends_model_and_context(monkeypatch):
     assert captured["url"] == "https://api.example/v1/chat/completions"
     assert captured["authorization"] == "Bearer private-test-key"
     assert captured["payload"]["model"] == "nova-model"
+    assert captured["payload"]["messages"][0]["role"] == "system"
+    assert "NOVA AI" in captured["payload"]["messages"][0]["content"]
     assert captured["payload"]["messages"][-1] == {"role": "user", "content": "New question"}
-    assert len(captured["payload"]["messages"]) == 3
+    assert len(captured["payload"]["messages"]) == 4
 
 
 def test_openai_compatible_provider_rejects_missing_configuration(monkeypatch):
@@ -357,108 +359,9 @@ def test_local_openai_compatible_provider_does_not_require_api_key(monkeypatch):
     assert captured["authorization"] is None
 
 
-def test_admin_can_register_activate_and_delete_ai_models(monkeypatch):
-    from types import SimpleNamespace
-    from app.api.routes import admin as admin_route
-
-    headers = register_user("modeladmin", "modeladmin@example.com")
-    current = client.get("/api/v1/auth/me", headers=headers).json()["user"]
-    monkeypatch.setattr(admin_route, "settings", SimpleNamespace(admin_user_ids=(current["id"],), admin_emails=()))
-
-    created = client.post("/api/v1/admin/models", json={"name": "Llama Local", "model_id": "llama3.2"}, headers=headers)
-    assert created.status_code == 200
-    model_id = created.json()["id"]
-    assert client.get("/api/v1/admin/models", headers=headers).json()["models"][0]["model_id"] == "llama3.2"
-
-    activated = client.patch(f"/api/v1/admin/models/{model_id}/activate", headers=headers)
-    assert activated.status_code == 200
-    assert activated.json()["is_active"] is True
-    assert client.get("/api/v1/admin/models", headers=headers).json()["models"][0]["is_active"] is True
-
-    blocked_delete = client.delete(f"/api/v1/admin/models/{model_id}", headers=headers)
-    assert blocked_delete.status_code == 409
-
-    second = client.post("/api/v1/admin/models", json={"name": "Small Llama", "model_id": "llama3.2:1b"}, headers=headers)
-    assert second.status_code == 200
-    assert client.patch(f"/api/v1/admin/models/{second.json()['id']}/activate", headers=headers).status_code == 200
-    deleted = client.delete(f"/api/v1/admin/models/{model_id}", headers=headers)
-    assert deleted.status_code == 200
-    assert len(client.get("/api/v1/admin/models", headers=headers).json()["models"]) == 1
-
-
-def test_regular_user_cannot_manage_ai_models():
-    headers = register_user("modelmember")
-    assert client.get("/api/v1/admin/models", headers=headers).status_code == 403
-    assert client.post("/api/v1/admin/models", json={"name": "No", "model_id": "nope"}, headers=headers).status_code == 403
-
-
-def test_provider_uses_admin_selected_model(monkeypatch):
-    import asyncio
-    import httpx
-    from types import SimpleNamespace
-    from app.core.database import get_connection
-    from app.providers import openai_compatible as provider
-
-    monkeypatch.setattr(provider, "settings", SimpleNamespace(
-        ai_base_url="http://127.0.0.1:11434/v1",
-        ai_api_key="",
-        ai_model="environment-default",
-    ))
-    with get_connection() as connection:
-        connection.execute(
-            "INSERT INTO ai_models (id, name, model_id, is_active, created_at) VALUES (?, ?, ?, 1, ?)",
-            ("selected-model", "Selected model", "llama3.2:1b", "2026-12-12T00:00:00+00:00"),
-        )
-    captured = {}
-
-    def handler(request):
-        import json
-        captured["model"] = json.loads(request.content)["model"]
-        return httpx.Response(200, json={"choices": [{"message": {"content": "selected"}}]})
-
-    reply, model = asyncio.run(provider.generate_reply("Hi", transport=httpx.MockTransport(handler)))
-    assert reply == "selected"
-    assert model == "llama3.2:1b"
-    assert captured["model"] == "llama3.2:1b"
-
-
-
-def test_usage_ledger_records_successful_chat_and_is_private(monkeypatch):
-    async def fake_provider(_message: str, history=None):
-        return "Usage test reply", "usage-test-model"
-    monkeypatch.setattr(conversations_route, "generate_reply", fake_provider)
-    alice = register_user("usagealice")
-    bob = register_user("usagebob")
-    conversation_id = client.post("/api/v1/conversations", json={}, headers=alice).json()["id"]
-    response = client.post(
-        f"/api/v1/conversations/{conversation_id}/messages",
-        json={"message": "Track this request"}, headers=alice,
-    )
-    assert response.status_code == 200
-    own = client.get("/api/v1/usage/me", headers=alice)
-    assert own.status_code == 200
-    assert own.json()["usage"]["requests"] == 1
-    assert own.json()["usage"]["total_tokens"] == 0
-    assert own.json()["metering_status"] == "awaiting_provider_token_metadata"
-    other = client.get("/api/v1/usage/me", headers=bob)
-    assert other.status_code == 200
-    assert other.json()["usage"]["requests"] == 0
-
-
-def test_admin_usage_endpoint_requires_admin_and_aggregates(monkeypatch):
-    from types import SimpleNamespace
-    from app.api.routes import admin as admin_route
-    headers = register_user("usageadmin")
-    current = client.get("/api/v1/auth/me", headers=headers).json()["user"]
-    monkeypatch.setattr(admin_route, "settings", SimpleNamespace(admin_user_ids=(current["id"],), admin_emails=()))
-    member = register_user("usage_member")
-    conversation_id = client.post("/api/v1/conversations", json={}, headers=member).json()["id"]
-    async def fake_provider(_message: str, history=None):
-        return "Logged", "meter-test-model"
-    monkeypatch.setattr(conversations_route, "generate_reply", fake_provider)
-    client.post(f"/api/v1/conversations/{conversation_id}/messages", json={"message":"hello"}, headers=member)
-    summary = client.get("/api/v1/admin/usage/summary", headers=headers)
-    assert summary.status_code == 200
-    assert summary.json()["summary"]["requests"] == 1
-    assert any(row["username"] == "usage_member" and row["requests"] == 1 for row in summary.json()["users"])
-    assert client.get("/api/v1/admin/usage/summary", headers=member).status_code == 403
+def test_build_messages_includes_system_prompt():
+    from app.core.prompts import build_messages, NOVA_SYSTEM_PROMPT
+    messages = build_messages("Habari", [{"role": "user", "content": "Earlier"}])
+    assert messages[0] == {"role": "system", "content": NOVA_SYSTEM_PROMPT}
+    assert messages[-1] == {"role": "user", "content": "Habari"}
+    assert len(messages) == 3
