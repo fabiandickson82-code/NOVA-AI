@@ -3,9 +3,9 @@
 **Product:** NOVA AI — Your Intelligent AI Assistant  
 **Version:** 1.0  
 **Architecture:** Hybrid AI System  
-**Overall status:** Planning  
-**Current stage:** Stage 1 — Project Foundation  
-**Verified completed stages:** None
+**Overall status:** Active development (prototype)  
+**Current stage:** Stage 1 — Project Foundation (near complete; owner approval pending)  
+**Verified completed stages:** None (formal stage closure still requires owner approval)
 
 This is the project's source-of-truth roadmap. We will complete one stage at a time. Creating this document does not mean any development stage is complete.
 
@@ -23,7 +23,7 @@ This is the project's source-of-truth roadmap. We will complete one stage at a t
 ---
 
 ## Stage 1 — Project Foundation
-**Status: IN PROGRESS**
+**Status: IN PROGRESS (technical items largely done; owner sign-off remaining)**
 
 **Tasks**
 - Confirm requirements, users, goals, and Version 1.0 scope.
@@ -43,7 +43,7 @@ This is the project's source-of-truth roadmap. We will complete one stage at a t
 - No credentials or secrets are committed.
 
 ## Stage 2 — AI Engine
-**Status: NOT STARTED**
+**Status: SCAFFOLD STARTED**
 
 **Tasks**
 - Evaluate and select the first base model/provider by quality, cost, license, and hardware needs.
@@ -62,7 +62,7 @@ This is the project's source-of-truth roadmap. We will complete one stage at a t
 - Provider choice and limitations are documented.
 
 ## Stage 3 — Backend Development
-**Status: NOT STARTED**
+**Status: SUBSTANTIAL PROGRESS**
 
 **Tasks**
 - Build the FastAPI application structure.
@@ -78,7 +78,7 @@ This is the project's source-of-truth roadmap. We will complete one stage at a t
 - Database setup and migrations are documented and verified.
 
 ## Stage 4 — Frontend and UI
-**Status: NOT STARTED**
+**Status: WORKING PROTOTYPE**
 
 **Tasks**
 - Design visual system, navigation, and responsive layouts.
@@ -95,7 +95,7 @@ This is the project's source-of-truth roadmap. We will complete one stage at a t
 - Core features are not just static mockups.
 
 ## Stage 5 — Document Intelligence
-**Status: NOT STARTED**
+**Status: IMPLEMENTED (prototype)**
 
 **Tasks**
 - Support secure PDF and DOCX uploads.
@@ -112,7 +112,7 @@ This is the project's source-of-truth roadmap. We will complete one stage at a t
 - Invalid files are rejected safely and tests pass.
 
 ## Stage 6 — Coding Assistant
-**Status: NOT STARTED**
+**Status: IMPLEMENTED (prototype)**
 
 **Tasks**
 - Generate, explain, debug, and review code.
@@ -127,7 +127,7 @@ This is the project's source-of-truth roadmap. We will complete one stage at a t
 - Unsafe execution is blocked and limitations are disclosed.
 
 ## Stage 7 — Smart Memory
-**Status: NOT STARTED**
+**Status: IMPLEMENTED (prototype)**
 
 **Tasks**
 - Store conversation history with user controls.
@@ -142,7 +142,7 @@ This is the project's source-of-truth roadmap. We will complete one stage at a t
 - Deletion, retrieval relevance, and privacy behavior are tested.
 
 ## Stage 8 — Image Understanding
-**Status: NOT STARTED**
+**Status: SCAFFOLD PRESENT**
 
 **Tasks**
 - Add secure image upload and validation.
@@ -173,7 +173,7 @@ This is the project's source-of-truth roadmap. We will complete one stage at a t
 - Permission and audio errors are handled clearly.
 
 ## Stage 10 — Web Research
-**Status: NOT STARTED**
+**Status: IMPLEMENTED (prototype)**
 
 **Tasks**
 - Integrate an approved web search provider.
@@ -191,7 +191,7 @@ This is the project's source-of-truth roadmap. We will complete one stage at a t
 - Page instructions cannot override system or user instructions.
 
 ## Stage 11 — Admin Panel
-**Status: NOT STARTED**
+**Status: SCAFFOLD PRESENT**
 
 **Tasks**
 - Implement protected admin authentication and role-based access.
@@ -207,7 +207,7 @@ This is the project's source-of-truth roadmap. We will complete one stage at a t
 - Analytics use real recorded data.
 
 ## Stage 12 — Subscription and Business System
-**Status: NOT STARTED**
+**Status: SCAFFOLD PRESENT**
 
 **Tasks**
 - Define free and premium plans, limits, and entitlements.
@@ -224,7 +224,7 @@ This is the project's source-of-truth roadmap. We will complete one stage at a t
 - Fees, pricing, and market availability are documented before launch.
 
 ## Stage 13 — Security, QA and Reliability
-**Status: NOT STARTED**
+**Status: PARTIAL**
 
 **Tasks**
 - Review authentication, authorization, and privacy boundaries.
@@ -311,20 +311,20 @@ A task is complete only when all applicable conditions are met:
 
 | Stage | Name | Status | Evidence |
 |---|---|---|---|
-| 1 | Project Foundation | IN PROGRESS | Project overview, roadmap, UX direction, and initial wireframes committed; foundation checklist tracks remaining work. |
-| 2 | AI Engine | NOT STARTED | — |
-| 3 | Backend Development | NOT STARTED | — |
-| 4 | Frontend and UI | NOT STARTED | — |
-| 5 | Document Intelligence | NOT STARTED | — |
-| 6 | Coding Assistant | NOT STARTED | — |
-| 7 | Smart Memory | NOT STARTED | — |
-| 8 | Image Understanding | NOT STARTED | — |
+| 1 | Project Foundation | IN PROGRESS | README, ROADMAP, architecture, stack decisions, gitignore, setup guides, CONTRIBUTING, CI tests |
+| 2 | AI Engine | SCAFFOLD | OpenAI-compatible provider adapter + chat endpoint + failure handling |
+| 3 | Backend Development | SUBSTANTIAL | Auth, conversations, documents, code, memory, research, usage, subscriptions routes + tests |
+| 4 | Frontend and UI | WORKING PROTOTYPE | Responsive UI connected to auth + chat + conversation APIs |
+| 5 | Document Intelligence | PROTOTYPE | Upload, extract, ask, summarize for supported formats |
+| 6 | Coding Assistant | PROTOTYPE | File storage, static checks, AI assist endpoints |
+| 7 | Smart Memory | PROTOTYPE | User-controlled memory library with pin/search/delete |
+| 8 | Image Understanding | SCAFFOLD | Routes present; full vision flow still limited |
 | 9 | Voice Assistant | NOT STARTED | — |
-| 10 | Web Research | NOT STARTED | — |
-| 11 | Admin Panel | NOT STARTED | — |
-| 12 | Subscription and Business System | NOT STARTED | — |
-| 13 | Security, QA and Reliability | NOT STARTED | — |
+| 10 | Web Research | PROTOTYPE | SearXNG integration + history + AI synthesize |
+| 11 | Admin Panel | SCAFFOLD | Admin routes and audit log table present |
+| 12 | Subscription System | SCAFFOLD | Plans and user_subscriptions tables + routes |
+| 13 | Security, QA and Reliability | PARTIAL | Security headers, login throttle, tests, hashed passwords |
 | 14 | Deployment and Launch | NOT STARTED | — |
 | 15 | Android App and Future Development | NOT STARTED | — |
 
-**Important:** The roadmap is documented, but Stage 1 is not complete. We will mark stages complete only after implementation, tests, GitHub evidence, and your approval.
+**Important:** Stages are marked complete only after implementation, tests, GitHub evidence, and explicit owner approval. Prototype status means useful code exists but production hardening and formal stage closure are still required.
