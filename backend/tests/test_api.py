@@ -37,7 +37,7 @@ def test_chat_returns_clear_error_when_provider_is_not_configured(monkeypatch):
     async def no_provider(_message: str):
         raise chat_route.ProviderNotConfiguredError
     monkeypatch.setattr(chat_route, "generate_reply", no_provider)
-    response = client.post("/api/v1/chat", json={"message": "Hello NOVA"})
+    response = client.post("/api/v1/chat", headers=register_user("chat_no_provider"), json={"message": "Hello NOVA"})
     assert response.status_code == 503
     assert "not configured" in response.json()["detail"]
 
@@ -46,7 +46,7 @@ def test_chat_returns_provider_response(monkeypatch):
     async def fake_provider(_message: str):
         return "Hello from NOVA test.", "test-model"
     monkeypatch.setattr(chat_route, "generate_reply", fake_provider)
-    response = client.post("/api/v1/chat", json={"message": "Hello NOVA"})
+    response = client.post("/api/v1/chat", headers=register_user("chat_provider"), json={"message": "Hello NOVA"})
     assert response.status_code == 200
     assert response.json() == {"reply": "Hello from NOVA test.", "model": "test-model"}
 

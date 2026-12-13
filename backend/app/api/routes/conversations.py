@@ -37,7 +37,7 @@ def _active_token_entitlement(connection, user_id: str, timestamp: str):
     window_start = row["starts_at"] or row["created_at"]
     totals = connection.execute(
         """SELECT COALESCE(SUM(total_tokens),0) AS tokens_used,
-                  COALESCE(SUM(CASE WHEN usage_reported=0 THEN 1 ELSE 0 END),0) AS unmetered_requests
+                  COALESCE(SUM(CASE WHEN usage_reported=0 OR total_tokens IS NULL THEN 1 ELSE 0 END),0) AS unmetered_requests
            FROM ai_usage WHERE user_id=? AND created_at>=?""",
         (user_id, window_start),
     ).fetchone()

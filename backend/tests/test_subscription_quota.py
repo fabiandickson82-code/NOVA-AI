@@ -1,4 +1,4 @@
-from fastapi.testclient import TestClient
+from datetime import datetime, timezone\n\nfrom fastapi.testclient import TestClient
 
 from app.main import app
 from app.api.routes import conversations as conversations_route
@@ -22,7 +22,7 @@ def add_capped_plan(headers, username, token_limit):
     from types import SimpleNamespace
 
     user = client.get("/api/v1/auth/me", headers=headers).json()["user"]
-    subscriptions_route.settings = SimpleNamespace(admin_user_ids=(user["id"],), admin_emails=())
+    monkeypatch.setattr(subscriptions_route, "settings", SimpleNamespace(admin_user_ids=(user["id"],), admin_emails=()))
     plan = client.post("/api/v1/subscriptions/admin/plans", headers=headers, json={
         "name": "Capped " + username, "billing_period": "monthly", "token_limit": token_limit,
     })
@@ -46,7 +46,7 @@ def test_capped_plan_blocks_chat_when_reported_tokens_reach_limit(tmp_path, monk
             """INSERT INTO ai_usage
                (user_id,model_id,prompt_tokens,completion_tokens,total_tokens,usage_reported,created_at)
                VALUES (?,?,?,?,?,1,?)""",
-            (user_id, "test-model", 60, 40, 100, "2026-12-13T00:00:00+00:00"),
+            (user_id, "test-model", 60, 40, 100, datetime.now(timezone.utc).isoformat()),
         )
     async def should_not_run(_message, history=None):
         raise AssertionError("Provider must not be called after quota exhaustion.")
