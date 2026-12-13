@@ -1,4 +1,6 @@
-from datetime import datetime, timezone\n\nfrom fastapi.testclient import TestClient
+from datetime import datetime, timezone
+
+from fastapi.testclient import TestClient
 
 from app.main import app
 from app.api.routes import conversations as conversations_route
