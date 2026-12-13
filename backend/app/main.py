@@ -6,6 +6,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.routes.auth import router as auth_router
 from app.api.routes.admin import router as admin_router
@@ -51,8 +52,11 @@ async def security_headers_and_login_throttle(request, call_next):
         while attempts and now - attempts[0] > _LOGIN_WINDOW_SECONDS:
             attempts.popleft()
         if len(attempts) >= _MAX_FAILED_LOGINS:
-            from fastapi.responses import JSONResponse
-            response = JSONResponse(status_code=429, content={"detail": "Too many failed sign-in attempts. Try again in one minute."}, headers={"Retry-After": "60"})
+            response = JSONResponse(
+                status_code=429,
+                content={"detail": "Too many failed sign-in attempts. Try again in one minute."},
+                headers={"Retry-After": "60"},
+            )
         else:
             response = await call_next(request)
             if response.status_code == 401:
