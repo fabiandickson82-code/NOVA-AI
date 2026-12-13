@@ -29,7 +29,7 @@ def test_health_endpoint_returns_ok():
 
 
 def test_chat_rejects_empty_message():
-    response = client.post("/api/v1/chat", json={"message": ""})
+    response = client.post("/api/v1/chat", headers=register_user("chat_empty"), json={"message": ""})
     assert response.status_code == 422
 
 
@@ -52,11 +52,11 @@ def test_chat_returns_provider_response(monkeypatch):
 
 
 def test_chat_rejects_whitespace_only_message():
-    assert client.post("/api/v1/chat", json={"message": "   "}).status_code == 422
+    assert client.post("/api/v1/chat", headers=register_user("chat_whitespace"), json={"message": "   "}).status_code == 422
 
 
 def test_chat_rejects_message_over_limit():
-    assert client.post("/api/v1/chat", json={"message": "x" * 12001}).status_code == 422
+    assert client.post("/api/v1/chat", headers=register_user("chat_long"), json={"message": "x" * 12001}).status_code == 422
 
 
 def test_auth_register_login_me_and_logout():
