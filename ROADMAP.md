@@ -4,10 +4,10 @@
 **Version:** 1.0  
 **Architecture:** Hybrid AI System  
 **Overall status:** Active development (prototype)  
-**Current stage:** Stage 1 — Project Foundation (near complete; owner approval pending)  
-**Verified completed stages:** None (formal stage closure still requires owner approval)
+**Current stage:** Stage 2 — AI Engine (and parallel hardening of existing prototype stages)  
+**Verified completed stages:** Stage 1 — Project Foundation (closed 2026-12-13)
 
-This is the project's source-of-truth roadmap. We will complete one stage at a time. Creating this document does not mean any development stage is complete.
+This is the project's source-of-truth roadmap. Stages are closed only with implementation evidence and owner approval.
 
 ## Version 1.0 features
 1. AI Chat Assistant
@@ -23,7 +23,7 @@ This is the project's source-of-truth roadmap. We will complete one stage at a t
 ---
 
 ## Stage 1 — Project Foundation
-**Status: IN PROGRESS (technical items largely done; owner sign-off remaining)**
+**Status: COMPLETE (closed 2026-12-13)**
 
 **Tasks**
 - Confirm requirements, users, goals, and Version 1.0 scope.
@@ -41,6 +41,8 @@ This is the project's source-of-truth roadmap. We will complete one stage at a t
 - Repository structure and setup instructions are usable.
 - Baseline checks run successfully.
 - No credentials or secrets are committed.
+
+**Evidence:** `docs/PRODUCT_REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/STACK_DECISIONS.md`, `docs/UX_UI_WIREFRAMES.md`, `docs/PHASE_1_CHECKLIST.md`, `CONTRIBUTING.md`, root/backend/frontend READMEs, CI workflow.
 
 ## Stage 2 — AI Engine
 **Status: SCAFFOLD STARTED**
@@ -311,7 +313,7 @@ A task is complete only when all applicable conditions are met:
 
 | Stage | Name | Status | Evidence |
 |---|---|---|---|
-| 1 | Project Foundation | IN PROGRESS | README, ROADMAP, architecture, stack decisions, gitignore, setup guides, CONTRIBUTING, CI tests |
+| 1 | Project Foundation | **COMPLETE** | Requirements, architecture, stack, wireframes, checklist, CONTRIBUTING, CI — owner approved 2026-12-13 |
 | 2 | AI Engine | SCAFFOLD | OpenAI-compatible provider adapter + chat endpoint + failure handling |
 | 3 | Backend Development | SUBSTANTIAL | Auth, conversations, documents, code, memory, research, usage, subscriptions routes + tests |
 | 4 | Frontend and UI | WORKING PROTOTYPE | Responsive UI connected to auth + chat + conversation APIs |
@@ -327,4 +329,4 @@ A task is complete only when all applicable conditions are met:
 | 14 | Deployment and Launch | NOT STARTED | — |
 | 15 | Android App and Future Development | NOT STARTED | — |
 
-**Important:** Stages are marked complete only after implementation, tests, GitHub evidence, and explicit owner approval. Prototype status means useful code exists but production hardening and formal stage closure are still required.
+**Important:** Stages after Stage 1 still require formal closure with tests and owner approval. Prototype status means useful code exists but production hardening remains.
