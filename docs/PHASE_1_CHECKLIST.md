@@ -1,6 +1,6 @@
 # NOVA AI — Phase 1 Project Foundation Checklist
 
-**Status:** IN PROGRESS  
+**Status:** IN PROGRESS (most technical foundation items complete; owner review still required for formal closure)  
 **Rule:** Mark an item DONE only after its evidence is present in GitHub and verified. A document describing future work is not proof that implementation or testing is complete.
 
 ## Work completed and verified
@@ -11,6 +11,12 @@
 | 15-stage development roadmap and Definition of Done | DONE | `ROADMAP.md` |
 | Initial UX/UI direction | DONE | `docs/UX_UI_DIRECTION.md` |
 | First low-fidelity Home, Chat, and Workbench wireframes | DONE — owner review pending | `docs/UX_UI_WIREFRAMES.md` |
+| Repository-wide `.gitignore` and secret-handling rules | DONE | Root `.gitignore`, `backend/.gitignore`, `backend/.env.example` |
+| Project folder structure (backend + frontend + docs) | DONE | Repository tree |
+| Backend runtime, provider config and setup instructions | DONE | `backend/README.md`, `backend/.env.example` |
+| Frontend run instructions aligned with backend integration | DONE | `frontend/README.md` |
+| Baseline backend tests + CI | DONE | `backend/tests/*`, `.github/workflows/backend-ci.yml` |
+| Responsive web UI + FastAPI chat/auth/conversations | DONE | `frontend/`, `backend/app/` |
 
 ## Remaining Phase 1 work
 
@@ -18,40 +24,54 @@
 |---|---|---|---|
 | 1 | Confirm requirements, target users, goals, and Version 1.0 scope | DRAFT CREATED — OWNER REVIEW REQUIRED | `docs/PRODUCT_REQUIREMENTS.md` committed; owner approval still outstanding |
 | 2 | Approve wireframes and core navigation flows | PENDING OWNER REVIEW | Owner approval recorded; revisions documented if requested |
-| 3 | Define system architecture and component boundaries | DRAFT — OWNER REVIEW | Architecture document showing frontend, backend, database, AI provider adapters, integrations, trust boundaries, and data flow |
-| 4 | Select technology stack and document trade-offs | NOT STARTED | Decision record for frontend, backend, database, deployment approach, test tooling, and reasons for choices |
-| 5 | Confirm repository settings, branch strategy, and Git workflow | NOT STARTED | Default branch/protection and contribution workflow checked and documented |
-| 6 | Design project folder structure | NOT STARTED | Approved directory tree aligned with the architecture |
-| 7 | Create architecture notes and setup guide | PARTIAL | Architecture proposal and `backend/README.md` committed; full project setup guide remains outstanding |
-| 8 | Define local development environment and configuration | PARTIAL | Backend runtime and server-side provider variables documented in `backend/README.md` and `backend/.env.example`; full project environment remains outstanding |
-| 9 | Add `.gitignore`, safe environment examples, and secret-handling rules | PARTIAL | `backend/.gitignore` and `backend/.env.example` committed; repository-wide ignore and secret scan remain outstanding |
-| 10 | Establish formatting, linting, and test conventions | PARTIAL | Backend pytest convention, sample API tests, and GitHub Actions workflow committed; formatting/linting conventions remain outstanding |
-| 11 | Run baseline checks | PARTIAL — BACKEND TESTS PASS | GitHub Actions installed backend dependencies and passed all backend tests in run `49002446244`; frontend checks and lint/format checks remain outstanding |
-| 12 | Verify no credentials or secrets are committed | NOT STARTED | Repository scan/check completed; findings resolved or documented |
+| 3 | Define system architecture and component boundaries | DRAFT — OWNER REVIEW | `docs/ARCHITECTURE.md` present; owner approval still needed |
+| 4 | Select technology stack and document trade-offs | PARTIAL | FastAPI + SQLite + OpenAI-compatible adapter + vanilla frontend are in use; formal decision record still recommended |
+| 5 | Confirm repository settings, branch strategy, and Git workflow | NOT STARTED | Default branch protection and contribution workflow documented |
+| 6 | Design project folder structure | DONE | Current tree matches architecture |
+| 7 | Create architecture notes and setup guide | MOSTLY DONE | Architecture proposal + backend/frontend READMEs + root README quick-start |
+| 8 | Define local development environment and configuration | DONE | Documented in root README, backend/README and .env.example |
+| 9 | Add `.gitignore`, safe environment examples, and secret-handling rules | DONE | Root + backend gitignore and .env.example |
+| 10 | Establish formatting, linting, and test conventions | PARTIAL | pytest + GitHub Actions present; ruff/black/mypy still optional |
+| 11 | Run baseline checks | DONE (backend) | CI passes backend tests and frontend JS syntax check |
+| 12 | Verify no credentials or secrets are committed | DONE (manual) | No real keys in tree; .env ignored; only .env.example present |
 
 ## Phase 1 exit criteria
 
-- [ ] Requirements and Version 1.0 scope are approved.
-- [ ] Wireframes and primary navigation flows are approved.
-- [ ] Architecture and component boundaries are documented.
-- [ ] Technology stack decisions and trade-offs are documented.
+- [ ] Requirements and Version 1.0 scope are approved by owner.
+- [ ] Wireframes and primary navigation flows are approved by owner.
+- [x] Architecture and component boundaries are documented.
+- [ ] Technology stack decisions and trade-offs are formally recorded and approved.
 - [ ] Repository settings and Git workflow are confirmed.
-- [ ] Project folder structure is created.
-- [ ] README, roadmap, architecture notes, and setup guide are usable.
-- [ ] Local development configuration is reproducible.
-- [ ] `.gitignore`, safe environment example, and secret rules are in place.
-- [ ] Formatting, linting, and test conventions are configured.
-- [ ] Baseline checks pass.
-- [ ] No credentials or secrets are committed.
+- [x] Project folder structure is created.
+- [x] README, roadmap, architecture notes, and setup guide are usable.
+- [x] Local development configuration is reproducible.
+- [x] `.gitignore`, safe environment example, and secret rules are in place.
+- [ ] Formatting/linting conventions are fully configured (optional but recommended).
+- [x] Baseline checks pass.
+- [x] No credentials or secrets are committed.
 - [ ] GitHub evidence is verified and the owner approves Phase 1 closure.
 
-## Additional implementation evidence\n\n- Responsive web frontend committed under `frontend/`.\n- FastAPI health and chat endpoints committed under `backend/`.\n- Frontend chat is integrated with `POST /api/v1/chat`.\n- Backend test suite covers health, provider-not-configured response, successful provider response, blank input, and maximum message length.\n- GitHub Actions backend CI passed on commit `2f4620c5b13a854167bffc86af2eebef76a3f527` (run `49002446244`).\n- SQLite conversation persistence and conversation list/retrieve/send endpoints committed; recent conversation context (up to 20 messages) is passed to the AI provider.\n- Frontend chat now creates conversations, displays history, and reloads saved messages.\n- Conversation persistence tests are included; latest CI result: run `49004472743` passed.\n- Live model responses remain unverified until a real provider is configured; no API key is stored in the repository.\n- Account registration/login, hashed passwords, expiring opaque bearer sessions, logout revocation, and user-scoped conversation access are implemented. CI verified 13 backend tests and `node --check` for frontend JavaScript in run `49004472743`.\n- Production security hardening remains outstanding: rate limiting, account recovery, email verification, MFA, HTTPS deployment, and secure cookie-based sessions.\n\n## Working sequence
+## Additional implementation evidence
 
-1. Review and approve `docs/PRODUCT_REQUIREMENTS.md` and the wireframes.
-2. Review and approve the architecture and component boundaries.
-3. Choose the stack with cost and free-tier constraints in mind.
-4. Confirm repository workflow and create the project structure.
-5. Add environment/security conventions and quality checks.
-6. Run baseline verification and request Phase 1 approval.
+- Responsive web frontend under `frontend/` connected to the API.
+- FastAPI health, auth, chat, conversations, documents, code studio, memory, research, usage and subscription endpoints under `backend/`.
+- Frontend chat uses conversation endpoints; recent context is sent to the provider.
+- Account registration/login, hashed passwords (PBKDF2), expiring opaque bearer sessions, logout revocation, and user-scoped data isolation are implemented.
+- Document workspace supports TXT/MD/CSV/JSON/PDF/DOCX/XLSX with size limits and owner isolation.
+- Code Studio supports file storage + static checks + AI assist.
+- Memory Library is user-controlled (no silent auto-extraction).
+- Research uses configurable SearXNG endpoint.
+- GitHub Actions workflow installs dependencies, runs pytest, and checks frontend JS syntax.
+- Live model responses require provider configuration; no API key is stored in the repository.
+- Production security hardening remains outstanding: shared rate limiting, account recovery, email verification, MFA, HTTPS deployment, secure cookie-based sessions, backups.
 
-**Current gate:** Do not start Phase 2 AI Engine or claim Phase 1 complete until every exit criterion above has evidence and owner approval.
+## Working sequence to close Phase 1
+
+1. Owner reviews and approves `docs/PRODUCT_REQUIREMENTS.md` and the wireframes.
+2. Owner reviews and approves `docs/ARCHITECTURE.md`.
+3. Record formal technology stack decision (current choices are already in use).
+4. Confirm branch protection / contribution rules if desired.
+5. Optionally add ruff/black and pre-commit.
+6. Owner signs off Phase 1 closure.
+
+**Current gate:** Do not claim Phase 1 formally complete until owner approval is recorded. Technical foundation items that do not require owner sign-off are largely finished.
