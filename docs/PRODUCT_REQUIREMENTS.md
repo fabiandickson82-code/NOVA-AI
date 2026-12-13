@@ -1,8 +1,9 @@
 # NOVA AI — Product Requirements Document
 
-**Status:** DRAFT — OWNER REVIEW REQUIRED  
+**Status:** APPROVED by project owner  
 **Phase:** 1 — Project Foundation  
-**Version:** 0.1
+**Version:** 0.1  
+**Approved:** 2026-12-13 (owner direction recorded in project session)
 
 ## 1. Product vision
 
@@ -12,14 +13,14 @@ The first release should prioritize a dependable core assistant rather than atte
 
 ## 2. Target users
 
-Initial target users (to be confirmed by the owner):
+Initial target users:
 
 - **General users:** people who want help asking questions, writing, learning, and completing everyday tasks.
 - **Students and researchers:** people who need help understanding documents, summarizing material, and researching topics.
 - **Developers and technical learners:** people who need code explanations, debugging guidance, and programming assistance.
 - **Creators and professionals:** people who need help drafting, organizing, and improving work.
 
-These are proposed user groups, not validated market research.
+These are the approved starting user groups for Version 1.0 planning.
 
 ## 3. User problems and expected outcomes
 
@@ -32,9 +33,7 @@ These are proposed user groups, not validated market research.
 | Users need help understanding images or audio | Image and voice capabilities where supported by selected providers |
 | Users need current information | Web research with source references and clear uncertainty |
 
-## 4. Proposed Version 1.0 feature scope
-
-The project roadmap currently proposes these capabilities:
+## 4. Version 1.0 feature scope (approved)
 
 1. AI chat assistant.
 2. Document intelligence for supported file types.
@@ -46,7 +45,7 @@ The project roadmap currently proposes these capabilities:
 8. Admin panel.
 9. Subscription and entitlement system.
 
-**Important scope note:** This is the proposed complete Version 1.0 scope. Features will be delivered in stages. The first usable milestone should focus on a secure chat foundation before advanced capabilities are added.
+Features are delivered in stages. The first usable milestone prioritizes a secure chat foundation, then expands.
 
 ## 5. Core user journeys
 
@@ -84,11 +83,11 @@ The project roadmap currently proposes these capabilities:
 - **Privacy and control:** users can understand and control stored conversations and memory.
 - **Reliability:** failures must be reported honestly; the interface must not show false success.
 - **Provider portability:** model and search providers should be replaceable through backend adapters.
-- **Cost awareness:** begin with free/open-source development tools and avoid paid infrastructure until the owner approves a budget. Free hosting or provider quotas must never be assumed to be permanent.
+- **Cost awareness:** begin with free/open-source development tools and avoid paid infrastructure until budget is approved. Free hosting or provider quotas must never be assumed to be permanent.
 - **Accessibility:** readable contrast, keyboard support, clear focus states, and responsive layouts.
 - **Performance:** keep the first release lightweight and avoid unnecessary microservices.
 
-## 7. Proposed exclusions from the initial foundation
+## 7. Exclusions from the initial foundation
 
 Until separately approved, the project will not assume:
 
@@ -109,22 +108,11 @@ The first usable milestone should demonstrate that:
 - Secrets are not exposed in the browser or committed to Git.
 - Automated tests cover the main success and failure paths.
 
-These criteria are targets; none are claimed as implemented by this document.
+## 9. Owner review (closed)
 
-## 9. Open decisions requiring owner approval
+- [x] Target users and use cases approved.
+- [x] Version 1.0 scope approved.
+- [x] First usable milestone approved.
+- [x] Exclusions and product principles approved.
 
-- Confirm the primary target users and most important first use case.
-- Confirm which proposed Version 1.0 features are essential versus later enhancements.
-- Approve the first usable milestone scope.
-- Approve the wireframes and navigation.
-- Review the system architecture.
-- Approve technology and provider choices after cost, privacy, and license review.
-
-## 10. Owner review
-
-- [ ] Target users and use cases approved.
-- [ ] Version 1.0 scope approved.
-- [ ] First usable milestone approved.
-- [ ] Exclusions and product principles approved.
-
-**Current decision:** Draft only. This document records a proposed product scope and does not authorize implementation of unapproved features.
+**Decision:** Approved by project owner on 2026-12-13. Implementation of scoped features may proceed under the normal PLAN → DESIGN → BUILD → INTEGRATE → TEST → GITHUB → APPROVAL workflow.
