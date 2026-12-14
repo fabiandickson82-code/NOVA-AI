@@ -556,26 +556,28 @@ async function wireDocuments(){
     catch(error){answer.textContent='Could not analyze document: '+error.message}
     finally{button.disabled=false}
   });
+  editor.addEventListener('input',()=>{status.textContent=(editor.value!==savedContent?'Unsaved changes · ':'All changes saved · ')+editor.value.length.toLocaleString()+' characters';});
+  document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'){event.preventDefault();document.getElementById('codeSave').click()}if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();document.getElementById('codeCheck').click()}});
   await refresh();
 }
 
 function codeStudioMarkup(){return `
-  <section class="recent-panel" style="padding:18px;max-width:1100px">
+  <section class="recent-panel code-studio-panel">
     <div class="panel-heading"><div><span class="eyebrow muted">NOVA DEVELOPER WORKSPACE</span><h3>Code Studio</h3><p class="subheading">Create, edit, save, validate and get AI help with your source files.</p></div><button id="codeNewFile" class="hero-cta" type="button">＋ New file</button></div>
-    <div style="display:grid;grid-template-columns:minmax(160px,230px) minmax(0,1fr);gap:14px;margin-top:18px;min-height:440px">
-      <aside style="border-right:1px solid rgba(174,180,220,.12);padding-right:12px"><div class="eyebrow muted" style="margin-bottom:10px">PROJECT FILES</div><div id="codeFileList" style="display:grid;gap:7px;color:#999;font-size:11px">Loading files…</div></aside>
-      <div style="min-width:0;display:grid;gap:10px;align-content:start">
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="codeFilename" maxlength="120" placeholder="example.py" aria-label="File name" style="flex:1;min-width:140px;padding:11px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF"><button id="codeSave" class="hero-cta" type="button">Save file</button><button id="codeCheck" class="hero-cta" type="button" style="background:#294238;box-shadow:none">Syntax check</button></div>
-        <textarea id="codeEditor" spellcheck="false" aria-label="Source code editor" placeholder="# Start writing code here…" style="width:100%;min-height:310px;resize:vertical;padding:16px;background:#17221E;border:1px solid rgba(174,180,220,.18);border-radius:10px;color:#DCE4DC;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:4"></textarea>
-        <div id="codeStatus" role="status" style="font-size:10px;color:#B8C4BA;min-height:18px">Files are private to your account. Python and JSON have static syntax checks.</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="codeExplain" class="hero-cta" type="button">✳ Explain</button><button id="codeReview" class="hero-cta" type="button" style="background:#294238;box-shadow:none">Review code</button><button id="codeFix" class="hero-cta" type="button" style="background:#294238;box-shadow:none">Suggest fix</button><button id="codeDelete" type="button" style="margin-left:auto;padding:9px 12px;border:1px solid rgba(255,130,150,.3);border-radius:8px;background:transparent;color:#f0a0ad">Delete</button></div>
-        <div id="codeAiResult" style="white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid rgba(174,180,220,.12);border-radius:9px;background:#1D2B25;color:#DCE4DC;font-size:11px;line-height:1.7">AI explanations and reviews will appear here. Connect a provider in Settings to enable AI assistance.</div>
+    <div class="code-studio-grid">
+      <aside class="code-file-pane"><div class="eyebrow muted" style="margin-bottom:10px">PROJECT FILES</div><div id="codeFileList" style="display:grid;gap:7px;color:#999;font-size:11px">Loading files…</div></aside>
+      <div class="code-editor-pane">
+        <div class="code-toolbar"><input id="codeFilename" class="code-filename" maxlength="120" placeholder="example.py" aria-label="File name"><button id="codeSave" class="hero-cta" type="button">Save file</button><button id="codeCheck" class="secondary-action" type="button">Syntax check</button></div>
+        <textarea id="codeEditor" class="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Source code editor" placeholder="# Start writing code here…"></textarea>
+        <div id="codeStatus" class="code-status" role="status" aria-live="polite">Files are private to your account. Python and JSON have static syntax checks. Ctrl/⌘ + S to save.</div>
+        <div class="code-actions"><button id="codeExplain" class="hero-cta" type="button">✳ Explain</button><button id="codeReview" class="secondary-action" type="button">Review code</button><button id="codeFix" class="secondary-action" type="button">Suggest fix</button><button id="codeDelete" class="code-delete" type="button">Delete file</button></div>
+        <div id="codeAiResult" class="code-ai-result">AI explanations and reviews will appear here. Connect a provider in Settings to enable AI assistance.</div>
       </div>
     </div>
   </section>`}
 async function wireCodeStudio(){
   const list=document.getElementById('codeFileList'), filename=document.getElementById('codeFilename'), editor=document.getElementById('codeEditor'), status=document.getElementById('codeStatus'), result=document.getElementById('codeAiResult');
-  let activeId=null;
+  let activeId=null, savedContent='';
   async function request(path,options={}){
     const response=await fetch(API_BASE+path,{...options,headers:{'Content-Type':'application/json',...(authToken()?{Authorization:'Bearer '+authToken()}:{}),...(options.headers||{})}});
     const data=await response.json().catch(()=>({detail:'Unreadable API response'}));
@@ -584,16 +586,16 @@ async function wireCodeStudio(){
   async function refresh(){
     try{const data=await request('/api/v1/code/files');list.replaceChildren();
       if(!data.files.length){list.textContent='No project files yet.';return}
-      data.files.forEach(file=>{const button=document.createElement('button');button.type='button';button.textContent=file.filename;button.title=file.filename;button.style.cssText='text-align:left;padding:9px;border:1px solid rgba(174,180,220,.12);border-radius:7px;background:'+(file.id===activeId?'#294238':'transparent')+';color:#DCE4DC;font-size:10px;overflow-wrap:anywhere';button.addEventListener('click',()=>open(file.id));list.append(button)});
+      data.files.forEach(file=>{const button=document.createElement('button');button.type='button';button.textContent=file.filename;button.title=file.filename;button.className='code-file-button'+(file.id===activeId?' is-active':'');button.addEventListener('click',()=>open(file.id));list.append(button)});
     }catch(error){list.textContent='Could not load files: '+error.message}
   }
-  async function open(id){try{const file=await request('/api/v1/code/files/'+encodeURIComponent(id));activeId=id;filename.value=file.filename;editor.value=file.content;status.textContent='Opened '+file.filename+' · '+file.size_bytes+' bytes';result.textContent='AI explanations and reviews will appear here.';await refresh()}catch(error){status.textContent=error.message}}
-  document.getElementById('codeNewFile').addEventListener('click',()=>{activeId=null;filename.value='untitled.py';editor.value='';status.textContent='New file. Save it to your private workspace.';result.textContent='';refresh()});
-  document.getElementById('codeSave').addEventListener('click',async()=>{const name=filename.value.trim();if(!name){status.textContent='Enter a file name.';return}const button=document.getElementById('codeSave');button.disabled=true;status.textContent='Saving…';try{const body=JSON.stringify({filename:name,content:editor.value});const saved=await request(activeId?'/api/v1/code/files/'+encodeURIComponent(activeId):'/api/v1/code/files',{method:activeId?'PUT':'POST',body});activeId=saved.id;status.textContent='Saved '+saved.filename+' · '+saved.size_bytes+' bytes';notify('Code file saved');await refresh()}catch(error){status.textContent='Save failed: '+error.message}finally{button.disabled=false}});
+  async function open(id){if(editor.value!==savedContent&&!confirm('Discard unsaved changes and open another file?'))return;try{const file=await request('/api/v1/code/files/'+encodeURIComponent(id));activeId=id;filename.value=file.filename;editor.value=file.content;savedContent=file.content;status.textContent='Opened '+file.filename+' · '+file.size_bytes+' bytes';result.textContent='AI explanations and reviews will appear here.';await refresh()}catch(error){status.textContent='Could not open file: '+error.message}}
+  document.getElementById('codeNewFile').addEventListener('click',()=>{if(editor.value!==savedContent&&!confirm('Discard unsaved changes and create a new file?'))return;activeId=null;savedContent='';filename.value='untitled.py';editor.value='';status.textContent='New file. Save it to your private workspace.';result.textContent='';refresh()});
+  document.getElementById('codeSave').addEventListener('click',async()=>{const name=filename.value.trim();if(!name){status.textContent='Enter a file name.';return}const button=document.getElementById('codeSave');button.disabled=true;status.textContent='Saving…';try{const body=JSON.stringify({filename:name,content:editor.value});const saved=await request(activeId?'/api/v1/code/files/'+encodeURIComponent(activeId):'/api/v1/code/files',{method:activeId?'PUT':'POST',body});activeId=saved.id;savedContent=editor.value;status.textContent='Saved '+saved.filename+' · '+saved.size_bytes+' bytes';notify('Code file saved');await refresh()}catch(error){status.textContent='Save failed: '+error.message}finally{button.disabled=false}});
   document.getElementById('codeCheck').addEventListener('click',async()=>{status.textContent='Checking…';try{const data=await request('/api/v1/code/check',{method:'POST',body:JSON.stringify({filename:filename.value,content:editor.value})});status.textContent=(data.valid===true?'PASS · ':data.valid===false?'FAIL · ':'LIMITED · ')+data.message+(data.line?' · Line '+data.line:'')}catch(error){status.textContent='Check failed: '+error.message}});
   async function assist(action){if(!editor.value.trim()){result.textContent='Write or open some code first.';return}const button=document.getElementById(action==='explain'?'codeExplain':action==='review'?'codeReview':'codeFix');button.disabled=true;result.textContent='NOVA is working…';try{const data=await request('/api/v1/code/assist',{method:'POST',body:JSON.stringify({action,filename:filename.value,code:editor.value})});result.textContent=data.reply+'\\n\\nMODEL · '+data.model}catch(error){result.textContent='AI assistance unavailable: '+error.message}finally{button.disabled=false}}
   document.getElementById('codeExplain').addEventListener('click',()=>assist('explain'));document.getElementById('codeReview').addEventListener('click',()=>assist('review'));document.getElementById('codeFix').addEventListener('click',()=>assist('fix'));
-  document.getElementById('codeDelete').addEventListener('click',async()=>{if(!activeId){status.textContent='Save the file before deleting.';return}if(!confirm('Delete '+filename.value+'?'))return;try{await request('/api/v1/code/files/'+encodeURIComponent(activeId),{method:'DELETE'});activeId=null;filename.value='';editor.value='';status.textContent='File deleted.';await refresh()}catch(error){status.textContent='Delete failed: '+error.message}});
+  document.getElementById('codeDelete').addEventListener('click',async()=>{if(!activeId){status.textContent='Save the file before deleting.';return}if(!confirm('Delete '+filename.value+'?'))return;try{await request('/api/v1/code/files/'+encodeURIComponent(activeId),{method:'DELETE'});activeId=null;savedContent='';filename.value='';editor.value='';status.textContent='File deleted.';await refresh()}catch(error){status.textContent='Delete failed: '+error.message}});
   await refresh();
 }
 
