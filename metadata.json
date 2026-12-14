@@ -1,0 +1,8 @@
+{
+  "name": "NOVA AI",
+  "description": "NOVA AI — Cosmic Aurora intelligent workspace for AI chat, documents, code studio, research, image studio, and memory.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,246 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated NOVA AI workspace user profile and subscription metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "displayName": { "type": "string", "description": "Display name shown in workspace." },
+        "email": { "type": "string", "description": "Google account email address." },
+        "photoUrl": { "type": "string", "description": "Profile avatar URL." },
+        "planName": { "type": "string", "description": "Assigned workspace subscription plan name." },
+        "active": { "type": "boolean", "description": "Whether the account is active." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "planName", "active", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "AI Chat conversation thread owned by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "lastMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual user or assistant message inside a conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string" },
+        "model": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "conversationId", "role", "content", "createdAt"]
+    },
+    "WorkspaceDocument": {
+      "title": "WorkspaceDocument",
+      "description": "Uploaded document text and metadata for Document Intelligence.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "filename": { "type": "string" },
+        "mediaType": { "type": "string" },
+        "content": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "lastSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "filename", "mediaType", "content", "sizeBytes", "createdAt", "updatedAt"]
+    },
+    "CodeFile": {
+      "title": "CodeFile",
+      "description": "Source code file saved in NOVA Code Studio.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "filename": { "type": "string" },
+        "language": { "type": "string" },
+        "content": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "filename", "language", "content", "sizeBytes", "createdAt", "updatedAt"]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "User-controlled memory context record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "category": { "type": "string", "enum": ["general", "preference", "project", "work", "goal", "instruction"] },
+        "tags": { "type": "array" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content", "category", "tags", "pinned", "createdAt", "updatedAt"]
+    },
+    "ResearchSession": {
+      "title": "ResearchSession",
+      "description": "Saved web research query, source links, and AI synthesis.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "query": { "type": "string" },
+        "results": { "type": "array" },
+        "summary": { "type": "string" },
+        "summaryModel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "query", "results", "createdAt", "updatedAt"]
+    },
+    "UsageRecord": {
+      "title": "UsageRecord",
+      "description": "Token and request usage record for AI calls.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "modelId": { "type": "string" },
+        "feature": { "type": "string" },
+        "promptTokens": { "type": "integer" },
+        "completionTokens": { "type": "integer" },
+        "totalTokens": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "modelId", "feature", "promptTokens", "completionTokens", "totalTokens", "createdAt"]
+    },
+    "ImageHistoryRecord": {
+      "title": "ImageHistoryRecord",
+      "description": "Metadata for generated images in Image Studio.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "prompt": { "type": "string" },
+        "aspectRatio": { "type": "string" },
+        "modelId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "prompt", "aspectRatio", "modelId", "createdAt"]
+    },
+    "AdminModel": {
+      "title": "AdminModel",
+      "description": "Registered AI model metadata managed by administrators.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "modelId": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "modelId", "active", "createdAt", "updatedAt"]
+    },
+    "AdminPricing": {
+      "title": "AdminPricing",
+      "description": "Token pricing in TZS per 1M tokens.",
+      "type": "object",
+      "properties": {
+        "modelId": { "type": "string" },
+        "inputCostPer1m": { "type": "number" },
+        "outputCostPer1m": { "type": "number" },
+        "currency": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["modelId", "inputCostPer1m", "outputCostPer1m", "currency", "updatedAt"]
+    },
+    "AdminPlan": {
+      "title": "AdminPlan",
+      "description": "Subscription plan configuration.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "priceTzs": { "type": "number" },
+        "billingPeriod": { "type": "string", "enum": ["monthly", "yearly", "one_time"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "billingPeriod", "active", "createdAt", "updatedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable audit event for administrator actions.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string" },
+        "adminUid": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "targetUserId": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "adminUid", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user workspace profile."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "User-owned chat conversations."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to a user's conversation."
+    },
+    "/users/{userId}/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/WorkspaceDocument" },
+      "description": "User-owned document intelligence library."
+    },
+    "/users/{userId}/codeFiles/{fileId}": {
+      "schema": { "$ref": "#/entities/CodeFile" },
+      "description": "User-owned Code Studio files."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "User-controlled memory entries."
+    },
+    "/users/{userId}/research/{researchId}": {
+      "schema": { "$ref": "#/entities/ResearchSession" },
+      "description": "User-owned saved research sessions."
+    },
+    "/users/{userId}/usage/{usageId}": {
+      "schema": { "$ref": "#/entities/UsageRecord" },
+      "description": "User AI consumption ledger."
+    },
+    "/users/{userId}/imageHistory/{imageId}": {
+      "schema": { "$ref": "#/entities/ImageHistoryRecord" },
+      "description": "User Image Studio generation history."
+    },
+    "/adminModels/{modelDocId}": {
+      "schema": { "$ref": "#/entities/AdminModel" },
+      "description": "Registered AI models."
+    },
+    "/adminPricing/{modelKey}": {
+      "schema": { "$ref": "#/entities/AdminPricing" },
+      "description": "Model token rates in TZS."
+    },
+    "/adminPlans/{planId}": {
+      "schema": { "$ref": "#/entities/AdminPlan" },
+      "description": "Subscription plans."
+    },
+    "/adminAuditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Administrator audit log."
+    }
+  }
+}

@@ -75,3 +75,18 @@ temp/
 # Test / coverage artifacts
 coverage/
 .coverage.*
+
+# Android & Gradle
+.gradle/
+app/build/
+build/
+local.properties
+*.apk
+*.aab
+*.ap_
+captures/
+.cxx/
+
+# Firebase CLI debug logs
+*-debug.log
+
