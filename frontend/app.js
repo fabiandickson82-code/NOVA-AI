@@ -4,6 +4,39 @@ const toast = document.getElementById('toast');
 const navItems = [...document.querySelectorAll('.nav-item')];
 const sidebar = document.getElementById('sidebar');
 let toastTimer;
+let pendingConversationId=null;
+let activeConversationId=null;
+function closeNavigationDrawer(){
+  sidebar.classList.remove('open');
+  document.getElementById('sidebarBackdrop')?.classList.remove('visible');
+  document.getElementById('mobileMenu')?.setAttribute('aria-expanded','false');
+}
+async function loadSidebarHistory(){
+  const panel=document.getElementById('sidebarConversationList');
+  if(!panel||!authToken())return;
+  panel.textContent='Loading conversations…';
+  try{
+    const data=await apiRequest('/api/v1/conversations');
+    panel.replaceChildren();
+    if(!data.conversations.length){
+      const empty=document.createElement('small');
+      empty.className='history-empty';empty.textContent='Your saved conversations will appear here.';
+      panel.appendChild(empty);return;
+    }
+    data.conversations.forEach(item=>{
+      const button=document.createElement('button');
+      button.type='button';button.className='history-item';button.textContent=item.title||'Untitled conversation';
+      button.title=item.title||'Untitled conversation';
+      button.classList.toggle('active',item.id===activeConversationId);
+      button.addEventListener('click',()=>{
+        pendingConversationId=item.id;activeConversationId=item.id;
+        closeNavigationDrawer();
+        showView('chat');
+      });
+      panel.appendChild(button);
+    });
+  }catch(error){panel.textContent='Chat history unavailable: '+error.message;}
+}
 const views = {
   home: {title:'Overview'},
   chat: {title:'AI Chat'},
@@ -32,17 +65,17 @@ function renderAuth(){
   pageContent.innerHTML=`
     <section class="recent-panel" style="max-width:480px;margin:7vh auto;padding:30px">
       <div class="eyebrow"><span class="live-dot"></span> NOVA SECURE ACCESS</div>
-      <h1 style="font:600 30px var(--display);margin:16px 0 7px">Welcome to <span style="color:#a58aff">NOVA.</span></h1>
+      <h1 style="font:600 30px var(--display);margin:16px 0 7px">Welcome to <span style="color:#D9A441">NOVA.</span></h1>
       <p class="subheading" style="line-height:1.7;margin-bottom:24px">Create your personal workspace or sign in to continue.</p>
-      <div style="display:flex;gap:8px;margin-bottom:18px"><button id="authLoginTab" class="hero-cta" type="button">Sign in</button><button id="authRegisterTab" class="hero-cta" type="button" style="background:#242438;box-shadow:none">Create account</button></div>
+      <div style="display:flex;gap:8px;margin-bottom:18px"><button id="authLoginTab" class="hero-cta" type="button">Sign in</button><button id="authRegisterTab" class="hero-cta" type="button" style="background:#294238;box-shadow:none">Create account</button></div>
       <form id="authForm" style="display:grid;gap:12px">
-        <label style="font-size:11px;color:#aaa">Username or email<input id="authUsername" required minlength="3" maxlength="254" autocomplete="username" style="display:block;width:100%;margin-top:6px;padding:13px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"></label>
-        <label id="authEmailLabel" style="font-size:11px;color:#aaa;display:none">Email address<input id="authEmail" type="email" maxlength="254" autocomplete="email" style="display:block;width:100%;margin-top:6px;padding:13px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"></label>
-        <label style="font-size:11px;color:#aaa">Password<input id="authPassword" type="password" required minlength="10" maxlength="128" autocomplete="current-password" style="display:block;width:100%;margin-top:6px;padding:13px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"></label>
+        <label style="font-size:11px;color:#B8C4BA">Username or email<input id="authUsername" required minlength="3" maxlength="254" autocomplete="username" style="display:block;width:100%;margin-top:6px;padding:13px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF"></label>
+        <label id="authEmailLabel" style="font-size:11px;color:#B8C4BA;display:none">Email address<input id="authEmail" type="email" maxlength="254" autocomplete="email" style="display:block;width:100%;margin-top:6px;padding:13px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF"></label>
+        <label style="font-size:11px;color:#B8C4BA">Password<input id="authPassword" type="password" required minlength="10" maxlength="128" autocomplete="current-password" style="display:block;width:100%;margin-top:6px;padding:13px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF"></label>
         <button id="authSubmit" class="hero-cta" type="submit">Sign in ↗</button>
         <p id="authError" role="alert" style="font-size:11px;color:#ff9caa;min-height:16px"></p>
       </form>
-      <p style="font-size:9px;color:#777990;line-height:1.6">Use a password of at least 10 characters. This early build stores the login session in this browser tab session.</p>
+      <p style="font-size:9px;color:#AAB7AD;line-height:1.6">Use a password of at least 10 characters. This early build stores the login session in this browser tab session.</p>
     </section>`;
   let mode='login';
   const loginTab=document.getElementById('authLoginTab');
@@ -52,8 +85,8 @@ function renderAuth(){
     mode=next;submit.textContent=mode==='login'?'Sign in ↗':'Create account ↗';
     const emailLabel=document.getElementById('authEmailLabel');emailLabel.style.display=mode==='register'?'block':'none';document.getElementById('authEmail').required=mode==='register';
     document.getElementById('authPassword').autocomplete=mode==='login'?'current-password':'new-password';
-    loginTab.style.background=mode==='login'?'linear-gradient(100deg,#8c6bf0,#6d75d9)':'#242438';
-    registerTab.style.background=mode==='register'?'linear-gradient(100deg,#8c6bf0,#6d75d9)':'#242438';
+    loginTab.style.background=mode==='login'?'linear-gradient(100deg,#087A55,#087A55)':'#294238';
+    registerTab.style.background=mode==='register'?'linear-gradient(100deg,#087A55,#087A55)':'#294238';
   }
   loginTab.addEventListener('click',()=>setMode('login'));
   registerTab.addEventListener('click',()=>setMode('register'));
@@ -65,6 +98,7 @@ function renderAuth(){
       sessionStorage.setItem('nova_access_token',result.access_token);
       const identity=await apiRequest('/api/v1/auth/me');
       document.getElementById('adminNav').hidden=!identity.user.is_admin;
+      await loadSidebarHistory();
       showView('chat');
     }catch(problem){error.textContent=problem.message}
     finally{submit.disabled=false}
@@ -72,7 +106,7 @@ function renderAuth(){
 }
 async function bootAuth(){
   if(!authToken()){renderAuth();return}
-  try{const result=await apiRequest('/api/v1/auth/me');document.getElementById('adminNav').hidden=!result.user.is_admin;}
+  try{const result=await apiRequest('/api/v1/auth/me');document.getElementById('adminNav').hidden=!result.user.is_admin;await loadSidebarHistory();}
   catch(_){sessionStorage.removeItem('nova_access_token');renderAuth();return}
 }
 function showView(view){
@@ -80,7 +114,7 @@ function showView(view){
   const data=views[view]||views.home;
   navItems.forEach(item=>item.classList.toggle('active',item.dataset.view===view));
   crumb.textContent=data.title;
-  sidebar.classList.remove('open');
+  closeNavigationDrawer();
   if(view==='home'){location.reload();return}
   const descriptions={
     chat:'A focused space for ideas, questions, and problem solving.',
@@ -109,22 +143,29 @@ function showView(view){
   if(view==='admin')loadAdminOverview();
 }
 function chatMarkup(){return `
-  <section class="recent-panel" style="min-height:510px;display:flex;flex-direction:column">
-    <div class="panel-heading"><div><span class="eyebrow muted">CONVERSATION SPACE</span><h3 id="conversationTitle">New conversation</h3></div><button id="newConversation" class="hero-cta" type="button">＋ New chat</button></div>
-    <div style="display:grid;grid-template-columns:minmax(145px,210px) minmax(0,1fr);gap:16px;flex:1;min-height:390px">
-      <aside style="border-right:1px solid rgba(174,180,220,.12);padding:10px 10px 10px 0"><div class="eyebrow muted" style="margin-bottom:12px">HISTORY</div><div id="conversationList" style="display:flex;flex-direction:column;gap:6px"><small style="color:#898ba4">Loading history…</small></div></aside>
-      <div style="display:flex;flex-direction:column;min-width:0">
-        <div id="messages" style="flex:1;display:flex;flex-direction:column;gap:15px;padding:20px 5px;max-width:760px;width:100%;margin:0 auto;overflow:auto">
-          <div style="text-align:center;margin:auto"><div class="empty-symbol" style="font-size:35px">✳</div><b style="font:600 18px var(--display)">Where should we begin?</b><p style="color:#898ba4;font-size:11px">Your conversations will be saved here.</p></div>
-        </div>
-        <form id="chatForm" style="max-width:760px;width:100%;margin:12px auto 0;background:#171827;border:1px solid rgba(174,180,220,.18);border-radius:12px;padding:10px">
-          <textarea id="chatInput" rows="2" placeholder="Message NOVA..." aria-label="Message NOVA" style="width:100%;resize:vertical;background:transparent;border:0;outline:0;color:#f2f2fa;font:12px var(--font);padding:8px"></textarea>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 5px;flex-wrap:wrap"><div style="display:flex;gap:7px"><button id="voiceInput" class="hero-cta" type="button" style="background:#242438;box-shadow:none">🎙 Speak</button><button id="speakReply" class="hero-cta" type="button" style="background:#242438;box-shadow:none">🔊 Read reply</button></div><button class="hero-cta" type="submit">Send message ↗</button></div>
-        </form>
+  <section class="chat-workspace">
+    <div class="panel-heading chat-heading">
+      <div><span class="eyebrow muted">CONVERSATION SPACE</span><h3 id="conversationTitle">New conversation</h3></div>
+      <button id="newConversation" class="hero-cta" type="button">＋ New chat</button>
+    </div>
+    <div class="chat-main">
+      <div id="messages" class="chat-messages" aria-live="polite">
+        <div class="chat-empty-state"><div class="empty-symbol">✳</div><b>Where should we begin?</b><p>Your conversations are saved in the menu.</p></div>
       </div>
+      <div id="chatStatus" class="chat-status" role="status" aria-live="polite"></div>
+      <form id="chatForm" class="chat-composer">
+        <textarea id="chatInput" rows="2" maxlength="12000" placeholder="Message NOVA..." aria-label="Message NOVA"></textarea>
+        <div class="chat-composer-actions">
+          <div class="chat-voice-actions">
+            <button id="voiceInput" class="secondary-action" type="button">🎙 Speak</button>
+            <button id="speakReply" class="secondary-action" type="button">🔊 Read reply</button>
+          </div>
+          <button class="hero-cta send-button" type="submit">Send message ↗</button>
+        </div>
+      </form>
     </div>
   </section>`}
-function imageStudioMarkup(){return `<section class="recent-panel" style="max-width:900px;padding:24px"><div class="eyebrow muted">NOVA CREATIVE ENGINE</div><h3 style="font:600 20px var(--display);margin:10px 0">Image Studio</h3><p class="subheading">Describe an image. A server-side image provider must be configured.</p><form id="imageForm" style="display:grid;gap:12px;margin-top:20px"><textarea id="imagePrompt" required minlength="3" maxlength="1000" rows="4" placeholder="A cinematic futuristic city at sunset..." style="width:100%;background:#090a12;border:1px solid var(--line);border-radius:9px;padding:14px;color:#fff"></textarea><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select id="imageSize" style="padding:11px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"><option value="1024x1024">1024 × 1024</option><option value="512x512">512 × 512</option><option value="256x256">256 × 256</option></select><button id="generateImage" class="hero-cta" type="submit">✦ Generate image</button></div></form><p id="imageStatus" role="status" style="font-size:11px;color:#aaaabd;margin-top:14px"></p><div id="imageResult" style="margin-top:12px"></div></section>`}
+function imageStudioMarkup(){return `<section class="recent-panel" style="max-width:900px;padding:24px"><div class="eyebrow muted">NOVA CREATIVE ENGINE</div><h3 style="font:600 20px var(--display);margin:10px 0">Image Studio</h3><p class="subheading">Describe an image. A server-side image provider must be configured.</p><form id="imageForm" style="display:grid;gap:12px;margin-top:20px"><textarea id="imagePrompt" required minlength="3" maxlength="1000" rows="4" placeholder="A cinematic futuristic city at sunset..." style="width:100%;background:#17221E;border:1px solid var(--line);border-radius:9px;padding:14px;color:#F7F5EF"></textarea><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select id="imageSize" style="padding:11px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF"><option value="1024x1024">1024 × 1024</option><option value="512x512">512 × 512</option><option value="256x256">256 × 256</option></select><button id="generateImage" class="hero-cta" type="submit">✦ Generate image</button></div></form><p id="imageStatus" role="status" style="font-size:11px;color:#B8C4BA;margin-top:14px"></p><div id="imageResult" style="margin-top:12px"></div></section>`}
 async function wireImageStudio(){
   document.getElementById('imageForm').addEventListener('submit',async event=>{
     event.preventDefault();const button=document.getElementById('generateImage');const status=document.getElementById('imageStatus');const result=document.getElementById('imageResult');
@@ -141,10 +182,10 @@ function settingsMarkup(){return `
     <div class="eyebrow muted">AI ENGINE CONNECTION</div>
     <h3 style="font:600 18px var(--display);margin:10px 0">Provider status</h3>
     <p class="subheading" style="line-height:1.7">NOVA checks its server-side AI connection. Secret keys are never displayed here.</p>
-    <div id="providerStatus" style="margin-top:20px;padding:18px;border:1px solid rgba(174,180,220,.14);border-radius:10px;background:#11121d">
+    <div id="providerStatus" style="margin-top:20px;padding:18px;border:1px solid rgba(174,180,220,.14);border-radius:10px;background:#1D2B25">
       <span class="live-dot"></span> Checking connection…
     </div>
-    <p style="font-size:10px;color:#777990;line-height:1.7;margin-top:14px">To connect a model, configure NOVA_AI_BASE_URL, NOVA_AI_API_KEY and NOVA_AI_MODEL in the backend .env file, then restart the API.</p>
+    <p style="font-size:10px;color:#AAB7AD;line-height:1.7;margin-top:14px">To connect a model, configure NOVA_AI_BASE_URL, NOVA_AI_API_KEY and NOVA_AI_MODEL in the backend .env file, then restart the API.</p>
     <button id="refreshProviderStatus" class="hero-cta" type="button" style="margin-top:12px">↻ Check again</button>
   </section>`}
 async function loadProviderStatus(){
@@ -157,10 +198,10 @@ async function loadProviderStatus(){
     panel.replaceChildren();
     const heading=document.createElement('strong');
     heading.textContent=status.configured?'AI provider configured':'AI provider not connected';
-    heading.style.cssText='display:block;margin-bottom:8px;color:'+(status.configured?'#83e6c5':'#f2c27d');
+    heading.style.cssText='display:block;margin-bottom:8px;color:'+(status.configured?'#83e6c5':'#D9A441');
     const detail=document.createElement('p');
     detail.textContent=status.configured?'Provider: '+status.provider+' · Model: '+status.model:status.message;
-    detail.style.cssText='margin:0;color:#aaaabd;font-size:11px;line-height:1.7';
+    detail.style.cssText='margin:0;color:#B8C4BA;font-size:11px;line-height:1.7';
     panel.append(heading,detail);
   }catch(error){panel.textContent='Could not check provider: '+error.message}
   refresh?.addEventListener('click',loadProviderStatus,{once:true});
@@ -177,24 +218,24 @@ function adminMarkup(){return `
     <div id="adminUsage" style="margin:12px 0 24px">Loading usage records…</div>
     <div class="panel-heading"><div><span class="eyebrow muted">MODEL PRICING</span><h3>Token rates · TSh per 1M tokens</h3></div></div>
     <form id="modelPricingForm" style="display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:8px;margin:12px 0">
-      <input id="pricingModelId" required maxlength="160" placeholder="Exact model ID" style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
-      <input id="pricingInputRate" required type="number" min="0" step="any" placeholder="Input / 1M" style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
-      <input id="pricingOutputRate" required type="number" min="0" step="any" placeholder="Output / 1M" style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
+      <input id="pricingModelId" required maxlength="160" placeholder="Exact model ID" style="min-width:0;padding:10px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF">
+      <input id="pricingInputRate" required type="number" min="0" step="any" placeholder="Input / 1M" style="min-width:0;padding:10px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF">
+      <input id="pricingOutputRate" required type="number" min="0" step="any" placeholder="Output / 1M" style="min-width:0;padding:10px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF">
       <button class="hero-cta" type="submit">Save rates</button>
     </form>
     <div id="adminPricing" style="overflow:auto;margin:8px 0 24px">Loading model rates…</div>
     <div class="panel-heading" style="margin-top:28px"><div><span class="eyebrow muted">SUBSCRIPTION CONTROL</span><h3>Plans & memberships</h3></div></div>
     <form id="subscriptionPlanForm" style="display:grid;grid-template-columns:1fr 1.3fr 1fr 1fr auto;gap:8px;margin:12px 0">
-      <input id="planName" required maxlength="80" placeholder="Plan name" style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
-      <input id="planDescription" maxlength="500" placeholder="Description" style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
-      <input id="planPrice" type="number" min="0" step="any" placeholder="Price TSh (blank = unset)" style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
-      <select id="planPeriod" style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"><option value="monthly">Monthly</option><option value="yearly">Yearly</option><option value="one_time">One-time</option></select>
+      <input id="planName" required maxlength="80" placeholder="Plan name" style="min-width:0;padding:10px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF">
+      <input id="planDescription" maxlength="500" placeholder="Description" style="min-width:0;padding:10px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF">
+      <input id="planPrice" type="number" min="0" step="any" placeholder="Price TSh (blank = unset)" style="min-width:0;padding:10px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF">
+      <select id="planPeriod" style="min-width:0;padding:10px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF"><option value="monthly">Monthly</option><option value="yearly">Yearly</option><option value="one_time">One-time</option></select>
       <button class="hero-cta" type="submit">＋ Add plan</button>
     </form>
     <div id="adminPlans" style="margin:10px 0 18px">Loading plans…</div>
     <form id="assignSubscriptionForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin:12px 0">
-      <select id="subscriptionUser" required style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"><option value="">Select user</option></select>
-      <select id="subscriptionPlan" required style="min-width:0;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"><option value="">Select plan</option></select>
+      <select id="subscriptionUser" required style="min-width:0;padding:10px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF"><option value="">Select user</option></select>
+      <select id="subscriptionPlan" required style="min-width:0;padding:10px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF"><option value="">Select plan</option></select>
       <button class="hero-cta" type="submit">＋ Assign & activate</button>
     </form>
     <div id="adminSubscriptions" style="overflow:auto;margin:10px 0 24px">Loading memberships…</div>
@@ -202,15 +243,15 @@ function adminMarkup(){return `
     <div id="adminUsers" style="overflow:auto;margin-top:12px">Loading users…</div>
     <div class="panel-heading" style="margin-top:28px"><div><span class="eyebrow muted">AI ENGINE</span><h3>Model management</h3></div></div>
     <form id="modelForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:9px;margin:14px 0">
-      <input id="modelName" required maxlength="80" placeholder="Display name (e.g. Llama Local)" style="min-width:0;padding:11px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
-      <input id="modelId" required maxlength="160" placeholder="Model ID (e.g. llama3.2)" style="min-width:0;padding:11px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
+      <input id="modelName" required maxlength="80" placeholder="Display name (e.g. Llama Local)" style="min-width:0;padding:11px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF">
+      <input id="modelId" required maxlength="160" placeholder="Model ID (e.g. llama3.2)" style="min-width:0;padding:11px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF">
       <button class="hero-cta" type="submit">＋ Add model</button>
     </form>
-    <p style="font-size:10px;color:#88899e;line-height:1.6">Register model identifiers supported by the server-side provider. API keys and endpoint addresses remain in backend environment settings.</p>
+    <p style="font-size:10px;color:#AAB7AD;line-height:1.6">Register model identifiers supported by the server-side provider. API keys and endpoint addresses remain in backend environment settings.</p>
     <div id="adminModels" style="overflow:auto;margin-top:12px">Loading models…</div>
     <div class="panel-heading" style="margin-top:28px"><div><span class="eyebrow muted">SECURITY HISTORY</span><h3>Administrator audit log</h3></div></div>
     <div id="adminAudit" style="overflow:auto;margin-top:12px">Loading audit history…</div>
-    <p style="font-size:10px;color:#777990;margin-top:16px">Account status changes are recorded for administrator review. Payment gateway integration and automatic token-limit enforcement are still pending.</p>
+    <p style="font-size:10px;color:#AAB7AD;margin-top:16px">Account status changes are recorded for administrator review. Payment gateway integration and automatic token-limit enforcement are still pending.</p>
   </section>`}
 async function loadAdminOverview(){
   const metrics=document.getElementById('adminMetrics'),users=document.getElementById('adminUsers');
@@ -221,7 +262,7 @@ async function loadAdminOverview(){
     [['Users',data.metrics.users],['Conversations',data.metrics.conversations],['Messages',data.metrics.messages],['Sessions',data.metrics.sessions]].forEach(([label,value])=>{
       const card=document.createElement('div');card.className='cap-card';
       const name=document.createElement('small');name.textContent=label;
-      const count=document.createElement('b');count.textContent=String(value);count.style.cssText='display:block;font:600 26px var(--display);margin-top:12px;color:#b9a5ff';
+      const count=document.createElement('b');count.textContent=String(value);count.style.cssText='display:block;font:600 26px var(--display);margin-top:12px;color:#D9A441';
       card.append(name,count);metrics.append(card);
     });
     users.replaceChildren();
@@ -230,12 +271,12 @@ async function loadAdminOverview(){
     await loadAdminSubscriptions();
     const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
     const head=document.createElement('tr');
-    ['Username','Email','Account','Created','Action'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:12px;border-bottom:1px solid var(--line);color:#aaa';head.append(th)});
+    ['Username','Email','Account','Created','Action'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:12px;border-bottom:1px solid var(--line);color:#B8C4BA';head.append(th)});
     const thead=document.createElement('thead');thead.append(head);table.append(thead);
     const body=document.createElement('tbody');
     data.users.forEach(user=>{
       const tr=document.createElement('tr');
-      [user.username,user.email||'—',user.is_active?'Active':'Suspended',user.created_at].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:12px;border-bottom:1px solid rgba(174,180,220,.08);color:#ddd';tr.append(td)});
+      [user.username,user.email||'—',user.is_active?'Active':'Suspended',user.created_at].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:12px;border-bottom:1px solid rgba(174,180,220,.08);color:#F7F5EF';tr.append(td)});
       const actionCell=document.createElement('td');
       const action=document.createElement('button');action.type='button';action.textContent=user.is_active?'Suspend':'Activate';action.className='hero-cta';action.style.cssText='padding:7px 10px;font-size:10px';
       action.disabled=user.id===data.current_admin_id||user.is_admin===true;
@@ -259,12 +300,12 @@ async function loadAdminOverview(){
         else{
           const log=document.createElement('table');log.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
           const header=document.createElement('tr');
-          ['Action','Administrator','Target user','Date'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:11px;border-bottom:1px solid var(--line);color:#aaa';header.append(th)});
+          ['Action','Administrator','Target user','Date'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:11px;border-bottom:1px solid var(--line);color:#B8C4BA';header.append(th)});
           const thead=document.createElement('thead');thead.append(header);log.append(thead);
           const body=document.createElement('tbody');
           audit.events.forEach(event=>{
             const tr=document.createElement('tr');
-            [event.action,event.admin_username,event.target_username||'Deleted user',event.created_at].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:11px;border-bottom:1px solid rgba(174,180,220,.08);color:#ddd';tr.append(td)});
+            [event.action,event.admin_username,event.target_username||'Deleted user',event.created_at].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:11px;border-bottom:1px solid rgba(174,180,220,.08);color:#F7F5EF';tr.append(td)});
             body.append(tr);
           });
           log.append(body);auditPanel.append(log);
@@ -298,16 +339,16 @@ async function loadAdminUsage(){
     [['AI requests',summary.requests||0],['Reported tokens',summary.total_tokens||0],['Metered requests',summary.metered_requests||0],['Estimated cost',summary.estimated_cost==null?'Not configured':'TSh '+Number(summary.estimated_cost).toLocaleString()]].forEach(([label,value])=>{
       const card=document.createElement('div');card.className='cap-card';
       const small=document.createElement('small');small.textContent=label;
-      const strong=document.createElement('b');strong.textContent=String(value);strong.style.cssText='display:block;margin-top:10px;color:#b9a5ff;font:600 19px var(--display)';
+      const strong=document.createElement('b');strong.textContent=String(value);strong.style.cssText='display:block;margin-top:10px;color:#D9A441;font:600 19px var(--display)';
       card.append(small,strong);metrics.append(card);
     });
     panel.append(metrics);
     const note=document.createElement('p');note.textContent='Token totals appear when the AI provider returns authoritative usage metadata. Providers that omit usage remain unmetered; per-model pricing is not configured yet.';note.style.cssText='font-size:10px;line-height:1.6;color:#999ab0;margin:8px 0 14px';panel.append(note);
     const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
-    const head=document.createElement('tr');['User','Requests','Reported tokens','Metered'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:10px;border-bottom:1px solid var(--line);color:#aaa';head.append(th)});
+    const head=document.createElement('tr');['User','Requests','Reported tokens','Metered'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:10px;border-bottom:1px solid var(--line);color:#B8C4BA';head.append(th)});
     const thead=document.createElement('thead');thead.append(head);table.append(thead);
     const body=document.createElement('tbody');
-    (result.users||[]).forEach(user=>{const tr=document.createElement('tr');[user.username,user.requests||0,user.total_tokens||0,user.metered_requests||0].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:10px;border-bottom:1px solid rgba(174,180,220,.08);color:#ddd';tr.append(td)});body.append(tr)});
+    (result.users||[]).forEach(user=>{const tr=document.createElement('tr');[user.username,user.requests||0,user.total_tokens||0,user.metered_requests||0].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:10px;border-bottom:1px solid rgba(174,180,220,.08);color:#F7F5EF';tr.append(td)});body.append(tr)});
     table.append(body);panel.append(table);
     if(!(result.users||[]).length){const empty=document.createElement('small');empty.textContent='No AI usage recorded yet.';panel.append(empty)}
   }catch(error){panel.textContent='Usage ledger unavailable: '+error.message}
@@ -322,10 +363,10 @@ async function loadAdminPricing(){
     panel.replaceChildren();
     const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
     const head=document.createElement('tr');
-    ['Model ID','Input / 1M tokens','Output / 1M tokens','Currency'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:10px;border-bottom:1px solid var(--line);color:#aaa';head.append(th)});
+    ['Model ID','Input / 1M tokens','Output / 1M tokens','Currency'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:10px;border-bottom:1px solid var(--line);color:#B8C4BA';head.append(th)});
     const thead=document.createElement('thead');thead.append(head);table.append(thead);
     const body=document.createElement('tbody');
-    (result.pricing||[]).forEach(rate=>{const tr=document.createElement('tr');[rate.model_id,Number(rate.input_cost_per_1m).toLocaleString(),Number(rate.output_cost_per_1m).toLocaleString(),rate.currency].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:10px;border-bottom:1px solid rgba(174,180,220,.08);color:#ddd';tr.append(td)});body.append(tr)});
+    (result.pricing||[]).forEach(rate=>{const tr=document.createElement('tr');[rate.model_id,Number(rate.input_cost_per_1m).toLocaleString(),Number(rate.output_cost_per_1m).toLocaleString(),rate.currency].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:10px;border-bottom:1px solid rgba(174,180,220,.08);color:#F7F5EF';tr.append(td)});body.append(tr)});
     table.append(body);panel.append(table);
     if(!(result.pricing||[]).length){panel.textContent='No token rates configured. Add the exact provider model ID and its published rates above.'}
     const form=document.getElementById('modelPricingForm');
@@ -357,10 +398,10 @@ async function loadAdminModels(){
     if(!result.models.length){panel.textContent='No models registered. Add a model identifier above.';return}
     result.models.forEach(model=>{
       const row=document.createElement('div');
-      row.style.cssText='display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px;border:1px solid rgba(174,180,220,.12);border-radius:9px;margin:8px 0;background:#11121c';
+      row.style.cssText='display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px;border:1px solid rgba(174,180,220,.12);border-radius:9px;margin:8px 0;background:#1D2B25';
       const info=document.createElement('div');
-      const name=document.createElement('strong');name.textContent=model.name;name.style.cssText='display:block;color:#eee;font-size:12px';
-      const id=document.createElement('small');id.textContent=model.model_id;id.style.cssText='display:block;color:#88899e;margin-top:5px;font-size:10px';
+      const name=document.createElement('strong');name.textContent=model.name;name.style.cssText='display:block;color:#F7F5EF;font-size:12px';
+      const id=document.createElement('small');id.textContent=model.model_id;id.style.cssText='display:block;color:#AAB7AD;margin-top:5px;font-size:10px';
       info.append(name,id);
       const actions=document.createElement('div');actions.style.cssText='display:flex;gap:7px;align-items:center';
       if(model.is_active){const active=document.createElement('span');active.textContent='ACTIVE';active.style.cssText='font-size:9px;color:#83e6c5;letter-spacing:1px';actions.append(active)}
@@ -404,7 +445,7 @@ async function loadAdminSubscriptions(){
     plansData.plans.forEach(plan=>{
       const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px;border:1px solid rgba(174,180,220,.12);border-radius:8px;margin:7px 0';
       const info=document.createElement('div');
-      const title=document.createElement('strong');title.textContent=plan.name+' · '+(plan.price_tzs==null?'Price not set':'TSh '+Number(plan.price_tzs).toLocaleString())+' / '+plan.billing_period;title.style.cssText='display:block;color:#eee;font-size:11px';
+      const title=document.createElement('strong');title.textContent=plan.name+' · '+(plan.price_tzs==null?'Price not set':'TSh '+Number(plan.price_tzs).toLocaleString())+' / '+plan.billing_period;title.style.cssText='display:block;color:#F7F5EF;font-size:11px';
       const desc=document.createElement('small');desc.textContent=(plan.description||'No description')+' · '+(plan.token_limit==null?'No token cap configured':Number(plan.token_limit).toLocaleString()+' tokens')+' · '+(plan.is_active?'Active':'Inactive');desc.style.cssText='display:block;color:#999;margin-top:5px';
       info.append(title,desc);
       const toggle=document.createElement('button');toggle.type='button';toggle.className='hero-cta';toggle.textContent=plan.is_active?'Deactivate':'Activate';toggle.style.cssText='padding:7px 10px;font-size:10px';
@@ -415,11 +456,11 @@ async function loadAdminSubscriptions(){
     if(assignForm&&!assignForm.dataset.wired){assignForm.dataset.wired='true';assignForm.addEventListener('submit',async event=>{event.preventDefault();const button=assignForm.querySelector('button[type="submit"]');button.disabled=true;try{await apiRequest('/api/v1/subscriptions/admin/users/'+encodeURIComponent(document.getElementById('subscriptionUser').value),{method:'POST',body:JSON.stringify({plan_id:document.getElementById('subscriptionPlan').value,status:'active',duration_days:30})});notify('Subscription assigned and activated');await loadAdminSubscriptions()}catch(error){notify('Could not assign subscription: '+error.message)}finally{button.disabled=false}})}
     subsPanel.replaceChildren();
     const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:11px;text-align:left';
-    const head=document.createElement('tr');['User','Plan','Status','Ends','Action'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:10px;border-bottom:1px solid var(--line);color:#aaa';head.append(th)});table.append(head);
+    const head=document.createElement('tr');['User','Plan','Status','Ends','Action'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:10px;border-bottom:1px solid var(--line);color:#B8C4BA';head.append(th)});table.append(head);
     const body=document.createElement('tbody');
     (subsData.subscriptions||[]).forEach(sub=>{
       const tr=document.createElement('tr');
-      [sub.username,sub.plan_name,sub.status,sub.ends_at||'—'].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:10px;border-bottom:1px solid rgba(174,180,220,.08);color:#ddd';tr.append(td)});
+      [sub.username,sub.plan_name,sub.status,sub.ends_at||'—'].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.cssText='padding:10px;border-bottom:1px solid rgba(174,180,220,.08);color:#F7F5EF';tr.append(td)});
       const td=document.createElement('td');const btn=document.createElement('button');btn.type='button';btn.className='hero-cta';btn.style.cssText='padding:6px 9px;font-size:10px';btn.textContent=sub.status==='active'?'Cancel':'Activate';
       btn.addEventListener('click',async()=>{btn.disabled=true;try{await apiRequest('/api/v1/subscriptions/admin/users/'+encodeURIComponent(sub.id)+'/status',{method:'PATCH',body:JSON.stringify({status:sub.status==='active'?'cancelled':'active',duration_days:30})});await loadAdminSubscriptions()}catch(error){notify('Membership update failed: '+error.message);btn.disabled=false}});
       td.append(btn);tr.append(td);body.append(tr);
@@ -452,20 +493,20 @@ function wireSubscriptionPlanForm(){
 function documentsMarkup(){return `
   <section class="recent-panel" style="min-height:440px">
     <div class="panel-heading"><div><span class="eyebrow muted">PRIVATE FILE LIBRARY</span><h3>Your documents</h3></div><span class="status-good">Account protected</span></div>
-    <p style="color:#9293a8;font-size:11px;line-height:1.7;margin:0 0 16px">Upload TXT, Markdown, CSV, JSON, PDF, DOCX or Excel XLSX files (up to 1 MiB each). Ask NOVA to summarize one file or analyze up to 10 selected files together.</p>
-    <form id="documentUploadForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:15px;border:1px dashed rgba(174,180,220,.25);border-radius:10px;background:#11121d">
-      <input id="documentFile" type="file" accept=".txt,.md,.csv,.json,.pdf,.docx,.xlsx,text/plain,text/markdown,text/csv,application/json,application/pdf" required style="max-width:100%;color:#aaa;font-size:11px">
+    <p style="color:#B8C4BA;font-size:11px;line-height:1.7;margin:0 0 16px">Upload TXT, Markdown, CSV, JSON, PDF, DOCX or Excel XLSX files (up to 1 MiB each). Ask NOVA to summarize one file or analyze up to 10 selected files together.</p>
+    <form id="documentUploadForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:15px;border:1px dashed rgba(174,180,220,.25);border-radius:10px;background:#1D2B25">
+      <input id="documentFile" type="file" accept=".txt,.md,.csv,.json,.pdf,.docx,.xlsx,text/plain,text/markdown,text/csv,application/json,application/pdf" required style="max-width:100%;color:#B8C4BA;font-size:11px">
       <button class="hero-cta" type="submit">Upload file ↗</button>
       <small id="documentUploadStatus" style="color:#999"></small>
     </form>
-    <div id="documentList" style="display:grid;gap:9px;margin-top:18px"><p style="color:#999;font-size:11px">Loading documents…</p></div><section style="margin-top:18px;padding:15px;border:1px solid rgba(153,130,255,.2);border-radius:10px"><b style="color:#eee;font-size:12px">Ask multiple documents</b><p style="color:#9293a8;font-size:10px">Select up to 10 files below, then ask a combined question.</p><form id="multiDocumentAskForm" style="display:grid;gap:9px"><textarea id="multiDocumentQuestion" rows="2" maxlength="4000" required placeholder="Compare these files, find common points…" style="width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:#090a12;color:#fff"></textarea><button class="hero-cta" type="submit">Ask selected files ↗</button></form><div id="multiDocumentAnswer" style="white-space:pre-wrap;color:#c9c8d9;font-size:12px;line-height:1.7;margin-top:10px"></div></section>
-    <div id="documentQuestionBox" hidden style="margin-top:20px;padding:16px;border:1px solid rgba(153,130,255,.28);border-radius:10px;background:#151522">
-      <div class="eyebrow muted">ASK THIS DOCUMENT</div><b id="selectedDocumentName" style="display:block;margin:8px 0 12px;color:#eee;font-size:12px"></b>
+    <div id="documentList" style="display:grid;gap:9px;margin-top:18px"><p style="color:#999;font-size:11px">Loading documents…</p></div><section style="margin-top:18px;padding:15px;border:1px solid rgba(153,130,255,.2);border-radius:10px"><b style="color:#F7F5EF;font-size:12px">Ask multiple documents</b><p style="color:#B8C4BA;font-size:10px">Select up to 10 files below, then ask a combined question.</p><form id="multiDocumentAskForm" style="display:grid;gap:9px"><textarea id="multiDocumentQuestion" rows="2" maxlength="4000" required placeholder="Compare these files, find common points…" style="width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:#17221E;color:#F7F5EF"></textarea><button class="hero-cta" type="submit">Ask selected files ↗</button></form><div id="multiDocumentAnswer" style="white-space:pre-wrap;color:#DCE4DC;font-size:12px;line-height:1.7;margin-top:10px"></div></section>
+    <div id="documentQuestionBox" hidden style="margin-top:20px;padding:16px;border:1px solid rgba(153,130,255,.28);border-radius:10px;background:#24352D">
+      <div class="eyebrow muted">ASK THIS DOCUMENT</div><b id="selectedDocumentName" style="display:block;margin:8px 0 12px;color:#F7F5EF;font-size:12px"></b>
       <form id="documentAskForm" style="display:grid;gap:9px">
-        <textarea id="documentQuestion" rows="2" required maxlength="4000" placeholder="Ask a question about this file…" style="width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:#090a12;color:#fff"></textarea>
+        <textarea id="documentQuestion" rows="2" required maxlength="4000" placeholder="Ask a question about this file…" style="width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:#17221E;color:#F7F5EF"></textarea>
         <button class="hero-cta" type="submit">Ask NOVA ↗</button>
       </form>
-      <div id="documentAnswer" style="white-space:pre-wrap;color:#c9c8d9;font-size:12px;line-height:1.7;margin-top:12px"></div>
+      <div id="documentAnswer" style="white-space:pre-wrap;color:#DCE4DC;font-size:12px;line-height:1.7;margin-top:12px"></div>
     </div>
   </section>`}
 async function wireDocuments(){
@@ -485,12 +526,12 @@ async function wireDocuments(){
       data.documents.forEach(doc=>{
         const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px;border:1px solid rgba(174,180,220,.12);border-radius:9px';
         const info=document.createElement('div');info.style.minWidth='0';
-        const name=document.createElement('b');name.textContent=doc.filename;name.style.cssText='display:block;color:#eee;font-size:11px;overflow-wrap:anywhere';
+        const name=document.createElement('b');name.textContent=doc.filename;name.style.cssText='display:block;color:#F7F5EF;font-size:11px;overflow-wrap:anywhere';
         const meta=document.createElement('small');meta.textContent=(doc.size_bytes/1024).toFixed(1)+' KB · '+new Date(doc.created_at).toLocaleString();meta.style.cssText='display:block;color:#888;margin-top:4px;font-size:9px';info.append(name,meta);
         const actions=document.createElement('div');actions.style.cssText='display:flex;gap:6px;flex-shrink:0';
-        const pick=document.createElement('input');pick.type='checkbox';pick.className='document-multi-select';pick.value=doc.id;pick.setAttribute('aria-label','Select '+doc.filename);pick.style.cssText='accent-color:#a78bfa;width:16px;height:16px';
+        const pick=document.createElement('input');pick.type='checkbox';pick.className='document-multi-select';pick.value=doc.id;pick.setAttribute('aria-label','Select '+doc.filename);pick.style.cssText='accent-color:#D9A441;width:16px;height:16px';
         const ask=document.createElement('button');ask.type='button';ask.className='hero-cta';ask.textContent='Ask';ask.style.cssText='padding:7px 10px;font-size:10px';
-        const summary=document.createElement('button');summary.type='button';summary.textContent='Summary';summary.style.cssText='padding:7px 10px;border:1px solid rgba(153,130,255,.3);border-radius:7px;background:transparent;color:#c7b8ff;font-size:10px';
+        const summary=document.createElement('button');summary.type='button';summary.textContent='Summary';summary.style.cssText='padding:7px 10px;border:1px solid rgba(153,130,255,.3);border-radius:7px;background:transparent;color:#D9A441;font-size:10px';
         summary.addEventListener('click',async()=>{summary.disabled=true;document.getElementById('documentQuestionBox').hidden=false;document.getElementById('selectedDocumentName').textContent='Summary · '+doc.filename;const answer=document.getElementById('documentAnswer');answer.textContent='NOVA is summarizing…';try{const result=await request('/api/v1/documents/'+encodeURIComponent(doc.id)+'/summarize',{method:'POST'});answer.textContent=result.reply+'\\n\\nMODEL · '+result.model}catch(error){answer.textContent='Summary failed: '+error.message}finally{summary.disabled=false}});
         ask.addEventListener('click',()=>{selectedDocument=doc.id;document.getElementById('selectedDocumentName').textContent=doc.filename;document.getElementById('documentAnswer').textContent='';questionBox.hidden=false;document.getElementById('documentQuestion').focus()});
         const remove=document.createElement('button');remove.type='button';remove.textContent='Delete';remove.style.cssText='padding:7px 10px;border:1px solid rgba(255,130,150,.3);border-radius:7px;background:transparent;color:#f0a0ad;font-size:10px';
@@ -524,11 +565,11 @@ function codeStudioMarkup(){return `
     <div style="display:grid;grid-template-columns:minmax(160px,230px) minmax(0,1fr);gap:14px;margin-top:18px;min-height:440px">
       <aside style="border-right:1px solid rgba(174,180,220,.12);padding-right:12px"><div class="eyebrow muted" style="margin-bottom:10px">PROJECT FILES</div><div id="codeFileList" style="display:grid;gap:7px;color:#999;font-size:11px">Loading files…</div></aside>
       <div style="min-width:0;display:grid;gap:10px;align-content:start">
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="codeFilename" maxlength="120" placeholder="example.py" aria-label="File name" style="flex:1;min-width:140px;padding:11px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"><button id="codeSave" class="hero-cta" type="button">Save file</button><button id="codeCheck" class="hero-cta" type="button" style="background:#292442;box-shadow:none">Syntax check</button></div>
-        <textarea id="codeEditor" spellcheck="false" aria-label="Source code editor" placeholder="# Start writing code here…" style="width:100%;min-height:310px;resize:vertical;padding:16px;background:#090a12;border:1px solid rgba(174,180,220,.18);border-radius:10px;color:#d9d7f0;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:4"></textarea>
-        <div id="codeStatus" role="status" style="font-size:10px;color:#aaaabd;min-height:18px">Files are private to your account. Python and JSON have static syntax checks.</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="codeExplain" class="hero-cta" type="button">✳ Explain</button><button id="codeReview" class="hero-cta" type="button" style="background:#292442;box-shadow:none">Review code</button><button id="codeFix" class="hero-cta" type="button" style="background:#292442;box-shadow:none">Suggest fix</button><button id="codeDelete" type="button" style="margin-left:auto;padding:9px 12px;border:1px solid rgba(255,130,150,.3);border-radius:8px;background:transparent;color:#f0a0ad">Delete</button></div>
-        <div id="codeAiResult" style="white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid rgba(174,180,220,.12);border-radius:9px;background:#11121d;color:#c9c8d9;font-size:11px;line-height:1.7">AI explanations and reviews will appear here. Connect a provider in Settings to enable AI assistance.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="codeFilename" maxlength="120" placeholder="example.py" aria-label="File name" style="flex:1;min-width:140px;padding:11px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF"><button id="codeSave" class="hero-cta" type="button">Save file</button><button id="codeCheck" class="hero-cta" type="button" style="background:#294238;box-shadow:none">Syntax check</button></div>
+        <textarea id="codeEditor" spellcheck="false" aria-label="Source code editor" placeholder="# Start writing code here…" style="width:100%;min-height:310px;resize:vertical;padding:16px;background:#17221E;border:1px solid rgba(174,180,220,.18);border-radius:10px;color:#DCE4DC;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:4"></textarea>
+        <div id="codeStatus" role="status" style="font-size:10px;color:#B8C4BA;min-height:18px">Files are private to your account. Python and JSON have static syntax checks.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="codeExplain" class="hero-cta" type="button">✳ Explain</button><button id="codeReview" class="hero-cta" type="button" style="background:#294238;box-shadow:none">Review code</button><button id="codeFix" class="hero-cta" type="button" style="background:#294238;box-shadow:none">Suggest fix</button><button id="codeDelete" type="button" style="margin-left:auto;padding:9px 12px;border:1px solid rgba(255,130,150,.3);border-radius:8px;background:transparent;color:#f0a0ad">Delete</button></div>
+        <div id="codeAiResult" style="white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid rgba(174,180,220,.12);border-radius:9px;background:#1D2B25;color:#DCE4DC;font-size:11px;line-height:1.7">AI explanations and reviews will appear here. Connect a provider in Settings to enable AI assistance.</div>
       </div>
     </div>
   </section>`}
@@ -543,7 +584,7 @@ async function wireCodeStudio(){
   async function refresh(){
     try{const data=await request('/api/v1/code/files');list.replaceChildren();
       if(!data.files.length){list.textContent='No project files yet.';return}
-      data.files.forEach(file=>{const button=document.createElement('button');button.type='button';button.textContent=file.filename;button.title=file.filename;button.style.cssText='text-align:left;padding:9px;border:1px solid rgba(174,180,220,.12);border-radius:7px;background:'+(file.id===activeId?'#292442':'transparent')+';color:#d5d2e8;font-size:10px;overflow-wrap:anywhere';button.addEventListener('click',()=>open(file.id));list.append(button)});
+      data.files.forEach(file=>{const button=document.createElement('button');button.type='button';button.textContent=file.filename;button.title=file.filename;button.style.cssText='text-align:left;padding:9px;border:1px solid rgba(174,180,220,.12);border-radius:7px;background:'+(file.id===activeId?'#294238':'transparent')+';color:#DCE4DC;font-size:10px;overflow-wrap:anywhere';button.addEventListener('click',()=>open(file.id));list.append(button)});
     }catch(error){list.textContent='Could not load files: '+error.message}
   }
   async function open(id){try{const file=await request('/api/v1/code/files/'+encodeURIComponent(id));activeId=id;filename.value=file.filename;editor.value=file.content;status.textContent='Opened '+file.filename+' · '+file.size_bytes+' bytes';result.textContent='AI explanations and reviews will appear here.';await refresh()}catch(error){status.textContent=error.message}}
@@ -561,10 +602,10 @@ function researchMarkup(){return `
   <section class="recent-panel" style="padding:22px;max-width:1000px">
     <div class="eyebrow muted">NOVA RESEARCH ENGINE</div><h3 style="font:600 20px var(--display);margin:10px 0">Explore with evidence.</h3>
     <p class="subheading" style="line-height:1.7">Search trusted web results through your configured SearXNG service, save findings and ask NOVA to synthesize them.</p>
-    <form id="researchForm" style="display:flex;gap:8px;margin:20px 0"><input id="researchQuery" required minlength="3" maxlength="500" placeholder="What do you want to research?" style="flex:1;min-width:0;padding:13px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"><select id="researchLimit" style="padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"><option value="5">5 results</option><option value="10">10 results</option></select><button class="hero-cta" type="submit">Search ↗</button></form>
-    <div id="researchStatus" role="status" style="font-size:10px;color:#aaaabd;margin:10px 0">Research search needs NOVA_SEARCH_BASE_URL pointing to a trusted SearXNG instance.</div>
+    <form id="researchForm" style="display:flex;gap:8px;margin:20px 0"><input id="researchQuery" required minlength="3" maxlength="500" placeholder="What do you want to research?" style="flex:1;min-width:0;padding:13px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF"><select id="researchLimit" style="padding:10px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF"><option value="5">5 results</option><option value="10">10 results</option></select><button class="hero-cta" type="submit">Search ↗</button></form>
+    <div id="researchStatus" role="status" style="font-size:10px;color:#B8C4BA;margin:10px 0">Research search needs NOVA_SEARCH_BASE_URL pointing to a trusted SearXNG instance.</div>
     <div id="researchResults" style="display:grid;gap:10px"></div>
-    <div id="researchSummary" style="white-space:pre-wrap;line-height:1.7;font-size:11px;color:#d2cfe4;margin-top:14px"></div>
+    <div id="researchSummary" style="white-space:pre-wrap;line-height:1.7;font-size:11px;color:#DCE4DC;margin-top:14px"></div>
     <div class="panel-heading" style="margin-top:28px"><div><span class="eyebrow muted">YOUR RESEARCH</span><h3>Recent searches</h3></div><button id="refreshResearch" class="hero-cta" type="button">↻ Refresh</button></div>
     <div id="researchHistory" style="display:grid;gap:7px;margin-top:10px">Loading history…</div>
   </section>`}
@@ -572,8 +613,8 @@ async function wireResearch(){
   const results=document.getElementById('researchResults'),status=document.getElementById('researchStatus'),summary=document.getElementById('researchSummary'),history=document.getElementById('researchHistory');
   let activeResearch=null;
   async function request(path,options={}){const response=await fetch(API_BASE+path,{...options,headers:{'Content-Type':'application/json',...(authToken()?{Authorization:'Bearer '+authToken()}:{}),...(options.headers||{})}});const data=await response.json().catch(()=>({detail:'Unreadable API response'}));if(!response.ok)throw new Error(data.detail||'Request failed');return data}
-  function renderResults(items){results.replaceChildren();if(!items.length){results.textContent='No usable search results were returned.';return}items.forEach(item=>{const card=document.createElement('article');card.style.cssText='padding:14px;border:1px solid rgba(174,180,220,.14);border-radius:9px;background:#11121d';const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.title;link.style.cssText='color:#c5b5ff;font-weight:600;font-size:12px';const snippet=document.createElement('p');snippet.textContent=item.snippet||'No snippet supplied.';snippet.style.cssText='color:#aaaabd;font-size:10px;line-height:1.7;margin:8px 0';const source=document.createElement('small');source.textContent=item.source;source.style.color='#777990';card.append(link,snippet,source);results.append(card)})}
-  async function loadHistory(){try{const data=await request('/api/v1/research/history');history.replaceChildren();if(!data.research.length){history.textContent='No saved research yet.';return}data.research.forEach(item=>{const button=document.createElement('button');button.type='button';button.textContent=item.query+' · '+new Date(item.created_at).toLocaleDateString();button.style.cssText='text-align:left;padding:10px;border:1px solid rgba(174,180,220,.12);border-radius:8px;background:transparent;color:#d5d2e8;font-size:10px';button.addEventListener('click',async()=>{try{const record=await request('/api/v1/research/'+encodeURIComponent(item.id));activeResearch=item.id;document.getElementById('researchQuery').value=record.query;renderResults(record.results);summary.textContent='';status.textContent=record.results.length+' saved sources loaded.';addSummaryButton()}catch(error){status.textContent=error.message}});history.append(button)})}catch(error){history.textContent='History unavailable: '+error.message}}
+  function renderResults(items){results.replaceChildren();if(!items.length){results.textContent='No usable search results were returned.';return}items.forEach(item=>{const card=document.createElement('article');card.style.cssText='padding:14px;border:1px solid rgba(174,180,220,.14);border-radius:9px;background:#1D2B25';const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.title;link.style.cssText='color:#D9A441;font-weight:600;font-size:12px';const snippet=document.createElement('p');snippet.textContent=item.snippet||'No snippet supplied.';snippet.style.cssText='color:#B8C4BA;font-size:10px;line-height:1.7;margin:8px 0';const source=document.createElement('small');source.textContent=item.source;source.style.color='#AAB7AD';card.append(link,snippet,source);results.append(card)})}
+  async function loadHistory(){try{const data=await request('/api/v1/research/history');history.replaceChildren();if(!data.research.length){history.textContent='No saved research yet.';return}data.research.forEach(item=>{const button=document.createElement('button');button.type='button';button.textContent=item.query+' · '+new Date(item.created_at).toLocaleDateString();button.style.cssText='text-align:left;padding:10px;border:1px solid rgba(174,180,220,.12);border-radius:8px;background:transparent;color:#DCE4DC;font-size:10px';button.addEventListener('click',async()=>{try{const record=await request('/api/v1/research/'+encodeURIComponent(item.id));activeResearch=item.id;document.getElementById('researchQuery').value=record.query;renderResults(record.results);summary.textContent='';status.textContent=record.results.length+' saved sources loaded.';addSummaryButton()}catch(error){status.textContent=error.message}});history.append(button)})}catch(error){history.textContent='History unavailable: '+error.message}}
   function addSummaryButton(){let button=document.getElementById('researchSummarize');if(button)return;button=document.createElement('button');button.id='researchSummarize';button.type='button';button.className='hero-cta';button.textContent='✳ Synthesize with NOVA';button.style.marginTop='12px';button.addEventListener('click',async()=>{if(!activeResearch)return;button.disabled=true;summary.textContent='NOVA is synthesizing the sources…';try{const data=await request('/api/v1/research/'+encodeURIComponent(activeResearch)+'/summarize',{method:'POST'});summary.textContent=data.summary+'\\n\\nMODEL · '+data.model}catch(error){summary.textContent='Synthesis unavailable: '+error.message}finally{button.disabled=false}});results.after(button)}
   document.getElementById('researchForm').addEventListener('submit',async event=>{event.preventDefault();const button=event.currentTarget.querySelector('button[type=submit]');button.disabled=true;status.textContent='Searching…';summary.textContent='';try{const data=await request('/api/v1/research/search',{method:'POST',body:JSON.stringify({query:document.getElementById('researchQuery').value.trim(),limit:Number(document.getElementById('researchLimit').value)})});activeResearch=data.id;renderResults(data.results);status.textContent=data.result_count+' sources saved for this research.';addSummaryButton();await loadHistory()}catch(error){status.textContent='Search failed: '+error.message;results.replaceChildren()}finally{button.disabled=false}});
   document.getElementById('refreshResearch').addEventListener('click',loadHistory);await loadHistory();
@@ -583,16 +624,16 @@ async function wireResearch(){
 function memoryMarkup(){return `
   <section class="recent-panel" style="padding:22px;max-width:1000px">
     <div class="panel-heading"><div><span class="eyebrow muted">YOUR PRIVATE CONTEXT</span><h3>Memory Library</h3><p class="subheading">Save what NOVA should remember. You decide what stays.</p></div><span class="status-pending">USER CONTROLLED</span></div>
-    <form id="memoryForm" style="display:grid;gap:10px;margin:20px 0;padding:15px;border:1px solid rgba(174,180,220,.14);border-radius:10px;background:#11121d">
-      <input id="memoryTitle" required maxlength="120" placeholder="Memory title" style="padding:11px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff">
-      <textarea id="memoryContent" required maxlength="5000" rows="3" placeholder="What should NOVA remember?" style="padding:11px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff;resize:vertical"></textarea>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="memoryCategory" style="flex:1;min-width:130px;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"><option value="general">General</option><option value="preference">Preference</option><option value="project">Project</option><option value="work">Work</option><option value="goal">Goal</option><option value="instruction">Instruction</option></select><input id="memoryTags" maxlength="300" placeholder="Tags, comma separated" style="flex:2;min-width:160px;padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"><button id="memorySave" class="hero-cta" type="submit">＋ Save memory</button><button id="memoryCancel" type="button" style="padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:#aaa;display:none">Cancel</button></div>
-      <small id="memoryFormStatus" role="status" style="color:#aaaabd"></small>
+    <form id="memoryForm" style="display:grid;gap:10px;margin:20px 0;padding:15px;border:1px solid rgba(174,180,220,.14);border-radius:10px;background:#1D2B25">
+      <input id="memoryTitle" required maxlength="120" placeholder="Memory title" style="padding:11px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF">
+      <textarea id="memoryContent" required maxlength="5000" rows="3" placeholder="What should NOVA remember?" style="padding:11px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF;resize:vertical"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="memoryCategory" style="flex:1;min-width:130px;padding:10px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF"><option value="general">General</option><option value="preference">Preference</option><option value="project">Project</option><option value="work">Work</option><option value="goal">Goal</option><option value="instruction">Instruction</option></select><input id="memoryTags" maxlength="300" placeholder="Tags, comma separated" style="flex:2;min-width:160px;padding:10px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF"><button id="memorySave" class="hero-cta" type="submit">＋ Save memory</button><button id="memoryCancel" type="button" style="padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:#B8C4BA;display:none">Cancel</button></div>
+      <small id="memoryFormStatus" role="status" style="color:#B8C4BA"></small>
     </form>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:15px 0"><input id="memorySearch" placeholder="Search your memories…" style="flex:1;min-width:170px;padding:11px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"><select id="memoryFilter" style="padding:10px;background:#090a12;border:1px solid var(--line);border-radius:8px;color:#fff"><option value="">All categories</option><option value="general">General</option><option value="preference">Preference</option><option value="project">Project</option><option value="work">Work</option><option value="goal">Goal</option><option value="instruction">Instruction</option></select><button id="memoryRefresh" class="hero-cta" type="button">↻ Refresh</button></div>
-    <div id="memoryStatus" role="status" style="font-size:10px;color:#aaaabd;margin:8px 0">Memories are private to your account. Save only information you want NOVA to use.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:15px 0"><input id="memorySearch" placeholder="Search your memories…" style="flex:1;min-width:170px;padding:11px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF"><select id="memoryFilter" style="padding:10px;background:#17221E;border:1px solid var(--line);border-radius:8px;color:#F7F5EF"><option value="">All categories</option><option value="general">General</option><option value="preference">Preference</option><option value="project">Project</option><option value="work">Work</option><option value="goal">Goal</option><option value="instruction">Instruction</option></select><button id="memoryRefresh" class="hero-cta" type="button">↻ Refresh</button></div>
+    <div id="memoryStatus" role="status" style="font-size:10px;color:#B8C4BA;margin:8px 0">Memories are private to your account. Save only information you want NOVA to use.</div>
     <div id="memoryList" style="display:grid;gap:10px"></div>
-    <p style="font-size:9px;color:#777990;line-height:1.7;margin-top:18px">Saved memories may be included as context in your NOVA conversations. They are not automatically inferred from every chat. Delete a memory to stop including it in future chat context.</p>
+    <p style="font-size:9px;color:#AAB7AD;line-height:1.7;margin-top:18px">Saved memories may be included as context in your NOVA conversations. They are not automatically inferred from every chat. Delete a memory to stop including it in future chat context.</p>
   </section>`}
 async function wireMemory(){
   const list=document.getElementById('memoryList'),status=document.getElementById('memoryStatus'),formStatus=document.getElementById('memoryFormStatus');
@@ -601,7 +642,7 @@ async function wireMemory(){
   async function request(path,options={}){const response=await fetch(API_BASE+path,{...options,headers:{'Content-Type':'application/json',...(authToken()?{Authorization:'Bearer '+authToken()}:{}),...(options.headers||{})}});const data=await response.json().catch(()=>({detail:'Unreadable API response'}));if(!response.ok)throw new Error(data.detail||'Request failed');return data}
   function resetForm(){editingId=null;title.value='';content.value='';category.value='general';tags.value='';save.textContent='＋ Save memory';cancel.style.display='none';formStatus.textContent=''}
   function node(tag,text,style){const el=document.createElement(tag);el.textContent=text;if(style)el.style.cssText=style;return el}
-  async function load(){status.textContent='Loading memories…';try{const params=new URLSearchParams();if(document.getElementById('memorySearch').value.trim())params.set('q',document.getElementById('memorySearch').value.trim());if(categoryValue())params.set('category',categoryValue());const data=await request('/api/v1/memory?'+params.toString());list.replaceChildren();if(!data.memories.length){list.append(node('p','No memories found. Add one above.','color:#898ba4;font-size:11px'));status.textContent='0 memories';return}data.memories.forEach(item=>{const card=node('article','', 'padding:14px;border:1px solid rgba(174,180,220,.14);border-radius:10px;background:#11121d');const top=node('div','', 'display:flex;justify-content:space-between;gap:10px;align-items:start');const heading=node('div','', 'min-width:0');heading.append(node('b',item.title,'display:block;color:#e3dff4;font-size:12px'),node('small',item.category.toUpperCase()+(item.is_pinned?' · PINNED':''),'display:block;color:#9b8bd0;font-size:8px;letter-spacing:1px;margin-top:5px'));top.append(heading);const body=node('p',item.content,'white-space:pre-wrap;color:#b9b8ca;font-size:11px;line-height:1.7;margin:12px 0');const meta=node('small',(item.tags.length?'#'+item.tags.join('  #')+' · ':'')+'Updated '+new Date(item.updated_at).toLocaleDateString(),'display:block;color:#777990;font-size:9px');const actions=node('div','', 'display:flex;gap:7px;flex-wrap:wrap;margin-top:12px');const edit=node('button','Edit','padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:transparent;color:#c9c5df;font-size:10px');edit.type='button';edit.addEventListener('click',()=>{editingId=item.id;title.value=item.title;content.value=item.content;category.value=item.category;tags.value=item.tags.join(', ');save.textContent='Save changes';cancel.style.display='inline-block';formStatus.textContent='Editing '+item.title;document.getElementById('memoryForm').scrollIntoView({behavior:'smooth',block:'center'})});const pin=node('button',item.is_pinned?'Unpin':'Pin','padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:transparent;color:#c9c5df;font-size:10px');pin.type='button';pin.addEventListener('click',async()=>{try{await request('/api/v1/memory/'+encodeURIComponent(item.id)+'/pin?pinned='+(!item.is_pinned),{method:'PATCH'});await load()}catch(e){status.textContent=e.message}});const del=node('button','Delete','padding:7px 10px;border:1px solid rgba(255,130,150,.3);border-radius:7px;background:transparent;color:#f0a0ad;font-size:10px');del.type='button';del.addEventListener('click',async()=>{if(!confirm('Delete this saved memory?'))return;try{await request('/api/v1/memory/'+encodeURIComponent(item.id),{method:'DELETE'});if(editingId===item.id)resetForm();await load()}catch(e){status.textContent=e.message}});actions.append(edit,pin,del);card.append(top,body,meta,actions);list.append(card)});status.textContent=data.memories.length+' memories shown · private to your account'}catch(error){list.replaceChildren();status.textContent='Could not load memories: '+error.message}}
+  async function load(){status.textContent='Loading memories…';try{const params=new URLSearchParams();if(document.getElementById('memorySearch').value.trim())params.set('q',document.getElementById('memorySearch').value.trim());if(categoryValue())params.set('category',categoryValue());const data=await request('/api/v1/memory?'+params.toString());list.replaceChildren();if(!data.memories.length){list.append(node('p','No memories found. Add one above.','color:#B8C4BA;font-size:11px'));status.textContent='0 memories';return}data.memories.forEach(item=>{const card=node('article','', 'padding:14px;border:1px solid rgba(174,180,220,.14);border-radius:10px;background:#1D2B25');const top=node('div','', 'display:flex;justify-content:space-between;gap:10px;align-items:start');const heading=node('div','', 'min-width:0');heading.append(node('b',item.title,'display:block;color:#DCE4DC;font-size:12px'),node('small',item.category.toUpperCase()+(item.is_pinned?' · PINNED':''),'display:block;color:#D9A441;font-size:8px;letter-spacing:1px;margin-top:5px'));top.append(heading);const body=node('p',item.content,'white-space:pre-wrap;color:#DCE4DC;font-size:11px;line-height:1.7;margin:12px 0');const meta=node('small',(item.tags.length?'#'+item.tags.join('  #')+' · ':'')+'Updated '+new Date(item.updated_at).toLocaleDateString(),'display:block;color:#AAB7AD;font-size:9px');const actions=node('div','', 'display:flex;gap:7px;flex-wrap:wrap;margin-top:12px');const edit=node('button','Edit','padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:transparent;color:#DCE4DC;font-size:10px');edit.type='button';edit.addEventListener('click',()=>{editingId=item.id;title.value=item.title;content.value=item.content;category.value=item.category;tags.value=item.tags.join(', ');save.textContent='Save changes';cancel.style.display='inline-block';formStatus.textContent='Editing '+item.title;document.getElementById('memoryForm').scrollIntoView({behavior:'smooth',block:'center'})});const pin=node('button',item.is_pinned?'Unpin':'Pin','padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:transparent;color:#DCE4DC;font-size:10px');pin.type='button';pin.addEventListener('click',async()=>{try{await request('/api/v1/memory/'+encodeURIComponent(item.id)+'/pin?pinned='+(!item.is_pinned),{method:'PATCH'});await load()}catch(e){status.textContent=e.message}});const del=node('button','Delete','padding:7px 10px;border:1px solid rgba(255,130,150,.3);border-radius:7px;background:transparent;color:#f0a0ad;font-size:10px');del.type='button';del.addEventListener('click',async()=>{if(!confirm('Delete this saved memory?'))return;try{await request('/api/v1/memory/'+encodeURIComponent(item.id),{method:'DELETE'});if(editingId===item.id)resetForm();await load()}catch(e){status.textContent=e.message}});actions.append(edit,pin,del);card.append(top,body,meta,actions);list.append(card)});status.textContent=data.memories.length+' memories shown · private to your account'}catch(error){list.replaceChildren();status.textContent='Could not load memories: '+error.message}}
   function categoryValue(){return document.getElementById('memoryFilter').value}
   document.getElementById('memoryForm').addEventListener('submit',async event=>{event.preventDefault();save.disabled=true;formStatus.textContent='Saving…';try{const body=JSON.stringify({title:title.value,content:content.value,category:category.value,tags:tags.value.split(',').map(x=>x.trim()).filter(Boolean)});await request(editingId?'/api/v1/memory/'+encodeURIComponent(editingId):'/api/v1/memory',{method:editingId?'PUT':'POST',body});formStatus.textContent=editingId?'Memory updated.':'Memory saved.';resetForm();await load()}catch(error){formStatus.textContent='Save failed: '+error.message}finally{save.disabled=false}});
   cancel.addEventListener('click',resetForm);document.getElementById('memoryRefresh').addEventListener('click',load);document.getElementById('memoryFilter').addEventListener('change',load);
@@ -609,23 +650,26 @@ async function wireMemory(){
   await load();
 }
 
-function placeholderMarkup(view,icon){return `<section class="recent-panel" style="max-width:760px;min-height:330px;display:grid;place-items:center;text-align:center"><div><div class="empty-symbol" style="font-size:36px">${icon}</div><h3 style="font:600 18px var(--display);margin:10px 0">Coming into focus</h3><p style="max-width:390px;color:#898ba4;font-size:11px;line-height:1.7">The ${views[view].title.toLowerCase()} interface is being prepared. This section will become active when its backend capability is implemented.</p><span class="status-pending" style="font-size:9px;letter-spacing:1px">NOT CONNECTED YET</span></div></section>`}
+function placeholderMarkup(view,icon){return `<section class="recent-panel" style="max-width:760px;min-height:330px;display:grid;place-items:center;text-align:center"><div><div class="empty-symbol" style="font-size:36px">${icon}</div><h3 style="font:600 18px var(--display);margin:10px 0">Coming into focus</h3><p style="max-width:390px;color:#B8C4BA;font-size:11px;line-height:1.7">The ${views[view].title.toLowerCase()} interface is being prepared. This section will become active when its backend capability is implemented.</p><span class="status-pending" style="font-size:9px;letter-spacing:1px">NOT CONNECTED YET</span></div></section>`}
 function wireChat(){
   const apiBase=API_BASE;
   const form=document.getElementById('chatForm');
   const input=document.getElementById('chatInput');
   const messages=document.getElementById('messages');
-  const history=document.getElementById('conversationList');
+  const status=document.getElementById('chatStatus');
   const title=document.getElementById('conversationTitle');
-  let activeConversation=null;
+  let activeConversation=activeConversationId;
+  let lastAssistantReply='';
   function addBubble(role,text,model){
     const bubble=document.createElement('div');
+    bubble.className='message-bubble '+(role==='user'?'user-message':'assistant-message');
     bubble.textContent=text;
-    bubble.style.cssText=role==='user'
-      ?'align-self:flex-end;max-width:85%;background:#292442;border:1px solid #55477f;border-radius:12px 12px 3px 12px;padding:12px 15px;color:#f4f0ff;font-size:12px;white-space:pre-wrap'
-      :'align-self:flex-start;max-width:85%;background:#171824;border:1px solid rgba(174,180,220,.12);border-radius:3px 12px 12px 12px;padding:12px 15px;color:#b9b9ca;font-size:11px;line-height:1.6;white-space:pre-wrap';
     messages.appendChild(bubble);
-    if(model){const label=document.createElement('small');label.textContent='MODEL · '+model;label.style.cssText='display:block;font-size:8px;letter-spacing:1px;color:#777990;margin-top:7px';bubble.appendChild(label)}
+    if(model){
+      const label=document.createElement('small');
+      label.className='message-model';label.textContent='MODEL · '+model;
+      bubble.appendChild(label);
+    }
   }
   async function api(path,options={}){
     const response=await fetch(apiBase+path,{...options,headers:{'Content-Type':'application/json',...(authToken()?{Authorization:'Bearer '+authToken()}:{}),...(options.headers||{})}});
@@ -633,74 +677,91 @@ function wireChat(){
     if(!response.ok)throw new Error(data.detail||'Request failed');
     return data;
   }
-  async function loadHistory(){
-    try{
-      const data=await api('/api/v1/conversations');
-      history.replaceChildren();
-      if(!data.conversations.length){const empty=document.createElement('small');empty.textContent='No saved chats yet';empty.style.color='#898ba4';history.appendChild(empty);return}
-      data.conversations.forEach(item=>{
-        const button=document.createElement('button');
-        button.type='button';button.textContent=item.title;button.title=item.title;
-        button.style.cssText='text-align:left;padding:9px 8px;border:1px solid rgba(174,180,220,.1);border-radius:8px;background:'+(item.id===activeConversation?'#292442':'transparent')+';color:#c9c8d9;font:10px var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer';
-        button.addEventListener('click',()=>openConversation(item.id));
-        history.appendChild(button);
-      });
-    }catch(error){history.textContent='History unavailable: '+error.message}
-  }
+  async function loadHistory(){await loadSidebarHistory();}
   async function openConversation(id){
     try{
       const data=await api('/api/v1/conversations/'+encodeURIComponent(id));
-      activeConversation=id;title.textContent=data.conversation.title;
+      activeConversation=id;activeConversationId=id;
+      title.textContent=data.conversation.title||'Conversation';
       messages.replaceChildren();
       data.messages.forEach(item=>addBubble(item.role,item.content,item.model));
       await loadHistory();
-    }catch(error){notify('Could not load conversation: '+error.message)}
+      messages.scrollTop=messages.scrollHeight;
+    }catch(error){notify('Could not load conversation: '+error.message);}
   }
   async function createConversation(){
     try{
       const data=await api('/api/v1/conversations',{method:'POST',body:JSON.stringify({})});
-      activeConversation=data.id;title.textContent=data.title;messages.replaceChildren();
+      activeConversation=data.id;activeConversationId=data.id;
+      title.textContent=data.title||'New conversation';messages.replaceChildren();
       await loadHistory();input.focus();
-    }catch(error){notify('Could not create chat: '+error.message)}
+    }catch(error){notify('Could not create chat: '+error.message);}
   }
-  document.getElementById('newConversation').addEventListener('click',createConversation);
-  let lastAssistantReply='';
+  document.getElementById('newConversation').addEventListener('click',()=>{
+    activeConversation=null;activeConversationId=null;createConversation();
+  });
   document.getElementById('voiceInput')?.addEventListener('click',()=>{
     const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SpeechRecognition){notify('Voice input is not supported by this browser.');return}
+    if(!SpeechRecognition){notify('Voice input is not supported by this browser.');return;}
     const recognition=new SpeechRecognition();recognition.lang='sw-TZ';recognition.interimResults=false;
-    recognition.onresult=event=>{input.value=event.results[0][0].transcript;input.focus()};
-    recognition.onerror=()=>notify('Voice input failed. Check microphone permission.');recognition.start();
+    status.textContent='Listening…';
+    recognition.onresult=event=>{input.value=event.results[0][0].transcript;input.focus();status.textContent='Voice captured. Review your message, then send.';};
+    recognition.onerror=()=>{status.textContent='Voice input failed. Check microphone permission.';notify('Voice input failed. Check microphone permission.');};
+    recognition.onend=()=>{if(status.textContent==='Listening…')status.textContent='';};
+    recognition.start();
   });
   document.getElementById('speakReply')?.addEventListener('click',()=>{
-    if(!lastAssistantReply){notify('There is no NOVA reply to read yet.');return}
-    if(!('speechSynthesis' in window)){notify('Speech output is not supported by this browser.');return}
-    window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(lastAssistantReply);utterance.lang='sw-TZ';window.speechSynthesis.speak(utterance);
+    if(!lastAssistantReply){notify('There is no NOVA reply to read yet.');return;}
+    if(!('speechSynthesis' in window)){notify('Speech output is not supported by this browser.');return;}
+    window.speechSynthesis.cancel();
+    const utterance=new SpeechSynthesisUtterance(lastAssistantReply);utterance.lang='sw-TZ';
+    status.textContent='Reading the latest NOVA reply aloud…';
+    utterance.onend=()=>{status.textContent='';};
+    utterance.onerror=()=>{status.textContent='Speech playback could not start.';};
+    window.speechSynthesis.speak(utterance);
   });
-  form.addEventListener('submit',async e=>{
-    e.preventDefault();
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
     const value=input.value.trim();if(!value)return;
-    input.disabled=true;
+    input.disabled=true;status.textContent='Sending your message…';
     try{
       if(!activeConversation){
         const created=await api('/api/v1/conversations',{method:'POST',body:JSON.stringify({})});
-        activeConversation=created.id;title.textContent=created.title;
+        activeConversation=created.id;activeConversationId=created.id;
+        title.textContent=created.title||'New conversation';
       }
       const result=await api('/api/v1/conversations/'+encodeURIComponent(activeConversation)+'/messages',{method:'POST',body:JSON.stringify({message:value})});
       if(!messages.children.length)messages.replaceChildren();
-      addBubble('user',value);addBubble('assistant',result.reply,result.model);lastAssistantReply=result.reply;
-      input.value='';await loadHistory();
-    }catch(error){notify('NOVA could not respond: '+error.message)}
-    finally{input.disabled=false;input.focus();messages.scrollTop=messages.scrollHeight}
+      addBubble('user',value);addBubble('assistant',result.reply,result.model);
+      lastAssistantReply=result.reply;input.value='';status.textContent='';
+      await loadHistory();
+    }catch(error){status.textContent='NOVA could not respond: '+error.message;notify('NOVA could not respond: '+error.message);}
+    finally{input.disabled=false;input.focus();messages.scrollTop=messages.scrollHeight;}
   });
-  loadHistory();
+  loadHistory().then(()=>{
+    if(pendingConversationId){
+      const requestedId=pendingConversationId;pendingConversationId=null;
+      openConversation(requestedId);
+    }
+  });
 }
-
 document.addEventListener('click',event=>{
   const target=event.target.closest('[data-view]');
   if(target){event.preventDefault();showView(target.dataset.view)}
 });
-document.getElementById('mobileMenu')?.addEventListener('click',()=>sidebar.classList.toggle('open'));
+document.getElementById('mobileMenu')?.addEventListener('click',()=>{
+  const isOpen=sidebar.classList.toggle('open');
+  document.getElementById('sidebarBackdrop')?.classList.toggle('visible',isOpen);
+  document.getElementById('mobileMenu')?.setAttribute('aria-expanded',String(isOpen));
+});
+document.getElementById('sidebarClose')?.addEventListener('click',closeNavigationDrawer);
+document.getElementById('sidebarBackdrop')?.addEventListener('click',closeNavigationDrawer);
+document.getElementById('sidebarNewChat')?.addEventListener('click',()=>{
+  pendingConversationId=null;activeConversationId=null;
+  closeNavigationDrawer();showView('chat');
+  document.getElementById('newConversation')?.click();
+});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closeNavigationDrawer();});
 document.querySelector('.profile')?.addEventListener('click',async()=>{
   try{await apiRequest('/api/v1/auth/logout',{method:'POST'});}catch(_){}
   sessionStorage.removeItem('nova_access_token');renderAuth();

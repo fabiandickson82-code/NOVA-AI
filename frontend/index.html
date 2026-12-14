@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#090a12" />
+  <meta name="theme-color" content="#17221E" />
   <meta name="description" content="NOVA AI — your intelligent workspace." />
   <title>NOVA AI — Intelligent Workspace</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,8 +13,12 @@
 </head>
 <body>
   <div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-      <a class="brand" href="#" aria-label="NOVA AI home"><span class="brand-mark"><i></i><i></i><i></i></span><span>NOVA<span class="brand-ai">AI</span></span></a>
+    <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Close navigation"></button>
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation drawer">
+      <div class="sidebar-header">
+        <a class="brand" href="#" aria-label="NOVA AI home"><span class="brand-mark"><i></i><i></i><i></i></span><span>NOVA<span class="brand-ai">AI</span></span></a>
+        <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Close menu">×</button>
+      </div>
       <button class="workspace-switch"><span class="workspace-avatar">J</span><span><b>Personal workspace</b><small>Free plan</small></span><span class="chevron">⌄</span></button>
       <div class="nav-label">WORKSPACE</div>
       <nav class="main-nav" aria-label="Main navigation">
@@ -27,6 +31,11 @@
         <button class="nav-item" data-view="images"><span class="nav-icon">✧</span>Image Studio</button>
       </nav>
         <button class="nav-item" data-view="admin" id="adminNav" hidden><span class="nav-icon">◈</span>Admin Center</button>
+      <div class="nav-label history-label">CHAT HISTORY</div>
+      <button class="sidebar-new-chat" id="sidebarNewChat" type="button">＋ New conversation</button>
+      <div class="sidebar-history" id="sidebarConversationList" aria-label="Saved conversations">
+        <small class="history-empty">Sign in to view your conversations.</small>
+      </div>
       <div class="nav-label tools-label">YOUR SPACE</div>
       <nav class="main-nav">
         <button class="nav-item" data-view="memory"><span class="nav-icon">◈</span>Memory</button>
@@ -35,7 +44,7 @@
       <div class="sidebar-bottom"><div class="upgrade-card"><span class="upgrade-spark">✦</span><b>Make room for more</b><p>Explore what NOVA can do as you grow.</p><button data-view="settings">Explore plans <span>↗</span></button></div><button class="profile"><span class="profile-avatar">JD</span><span><b>Workspace owner</b><small>Personal account</small></span><span class="more">•••</span></button></div>
     </aside>
     <main class="main-area">
-      <header class="topbar"><button class="mobile-menu" id="mobileMenu" aria-label="Open navigation">☰</button><div class="breadcrumbs"><span>Workspace</span><b>/</b><strong id="crumb">Overview</strong></div><div class="top-actions"><button class="icon-button" aria-label="Search">⌕</button><button class="icon-button notification" aria-label="Notifications">♧</button><span class="top-avatar">JD</span></div></header>
+      <header class="topbar"><button class="mobile-menu" id="mobileMenu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button><div class="breadcrumbs"><span>Workspace</span><b>/</b><strong id="crumb">Overview</strong></div><div class="top-actions"><button class="icon-button" aria-label="Search">⌕</button><button class="icon-button notification" aria-label="Notifications">♧</button><span class="top-avatar">JD</span></div></header>
       <section class="page-content" id="pageContent">
         <div class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> YOUR INTELLIGENCE WORKSPACE</div><h1>Make space for <span>what's next.</span></h1><p class="subheading">A clearer way to think, create, and get things done.</p></div><div class="date-chip"><span>✧</span> Saturday, December 12</div></div>
         <section class="hero-card"><div class="hero-orb orb-one"></div><div class="hero-orb orb-two"></div><div class="hero-content"><div class="hero-kicker"><span class="sparkle">✦</span> NOVA INTELLIGENCE</div><h2>What are we<br/>creating today?</h2><p>Start with a thought. We'll shape it into something meaningful.</p><button class="hero-cta" data-view="chat">Start a conversation <span>↗</span></button></div><div class="hero-art" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="core"><span></span></div><div class="orbit-dot dot-a"></div><div class="orbit-dot dot-b"></div><div class="orbit-dot dot-c"></div></div><div class="hero-index">N / 01</div></section>
