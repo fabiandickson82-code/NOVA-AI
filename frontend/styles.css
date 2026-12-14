@@ -93,3 +93,6 @@ input::placeholder,textarea::placeholder{color:#9EADA1}table{max-width:100%}
 }
 @media(min-width:721px){.sidebar{width:min(310px,88vw)}.mobile-menu{display:inline-flex}}
 @media(prefers-reduced-motion:reduce){.sidebar,.sidebar-backdrop{transition:none}}
+
+.chat-status{width:100%;max-width:900px;min-height:18px;margin:5px auto 0;padding:0 5px;color:var(--muted);font-size:10px;line-height:1.5}
+.chat-status:empty{min-height:0;margin-top:0}
