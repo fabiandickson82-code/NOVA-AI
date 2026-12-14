@@ -1,0 +1,88 @@
+name: Android Preview APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradlew"
+      - ".github/workflows/android-preview.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-preview:
+    name: Build Android preview APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      # This placeholder Firebase configuration is ONLY for compiling a UI-preview APK.
+      # Firebase sign-in, Firestore, and Gemini calls will not work until the real
+      # app/google-services.json is supplied through a secure GitHub Actions secret.
+      - name: Create preview-only Firebase config
+        run: |
+          mkdir -p app
+          cat > app/google-services.json <<'JSON'
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "nova-ai-preview-placeholder",
+              "storage_bucket": "nova-ai-preview-placeholder.firebasestorage.app"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+                  "android_client_info": {
+                    "package_name": "com.aistudio.novaai.kxmpzq"
+                  }
+                },
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyPreviewOnlyPlaceholderKey000000000"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          JSON
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Build debug preview APK
+        run: ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: Upload preview APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-ai-android-preview
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
