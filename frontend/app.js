@@ -29,7 +29,7 @@ async function loadSidebarHistory(){
       button.title=item.title||'Untitled conversation';
       button.classList.toggle('active',item.id===activeConversationId);
       button.addEventListener('click',()=>{
-        pendingConversationId=item.id;
+        pendingConversationId=item.id;activeConversationId=item.id;
         closeNavigationDrawer();
         showView('chat');
       });
