@@ -152,6 +152,7 @@ function chatMarkup(){return `
       <div id="messages" class="chat-messages" aria-live="polite">
         <div class="chat-empty-state"><div class="empty-symbol">✳</div><b>Where should we begin?</b><p>Your conversations are saved in the menu.</p></div>
       </div>
+      <div id="chatStatus" class="chat-status" role="status" aria-live="polite"></div>
       <form id="chatForm" class="chat-composer">
         <textarea id="chatInput" rows="2" maxlength="12000" placeholder="Message NOVA..." aria-label="Message NOVA"></textarea>
         <div class="chat-composer-actions">
@@ -655,6 +656,7 @@ function wireChat(){
   const form=document.getElementById('chatForm');
   const input=document.getElementById('chatInput');
   const messages=document.getElementById('messages');
+  const status=document.getElementById('chatStatus');
   const title=document.getElementById('conversationTitle');
   let activeConversation=activeConversationId;
   let lastAssistantReply='';
@@ -702,8 +704,10 @@ function wireChat(){
     const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SpeechRecognition){notify('Voice input is not supported by this browser.');return;}
     const recognition=new SpeechRecognition();recognition.lang='sw-TZ';recognition.interimResults=false;
-    recognition.onresult=event=>{input.value=event.results[0][0].transcript;input.focus();};
-    recognition.onerror=()=>notify('Voice input failed. Check microphone permission.');
+    status.textContent='Listening…';
+    recognition.onresult=event=>{input.value=event.results[0][0].transcript;input.focus();status.textContent='Voice captured. Review your message, then send.';};
+    recognition.onerror=()=>{status.textContent='Voice input failed. Check microphone permission.';notify('Voice input failed. Check microphone permission.');};
+    recognition.onend=()=>{if(status.textContent==='Listening…')status.textContent='';};
     recognition.start();
   });
   document.getElementById('speakReply')?.addEventListener('click',()=>{
@@ -711,12 +715,15 @@ function wireChat(){
     if(!('speechSynthesis' in window)){notify('Speech output is not supported by this browser.');return;}
     window.speechSynthesis.cancel();
     const utterance=new SpeechSynthesisUtterance(lastAssistantReply);utterance.lang='sw-TZ';
+    status.textContent='Reading the latest NOVA reply aloud…';
+    utterance.onend=()=>{status.textContent='';};
+    utterance.onerror=()=>{status.textContent='Speech playback could not start.';};
     window.speechSynthesis.speak(utterance);
   });
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     const value=input.value.trim();if(!value)return;
-    input.disabled=true;
+    input.disabled=true;status.textContent='Sending your message…';
     try{
       if(!activeConversation){
         const created=await api('/api/v1/conversations',{method:'POST',body:JSON.stringify({})});
@@ -726,9 +733,9 @@ function wireChat(){
       const result=await api('/api/v1/conversations/'+encodeURIComponent(activeConversation)+'/messages',{method:'POST',body:JSON.stringify({message:value})});
       if(!messages.children.length)messages.replaceChildren();
       addBubble('user',value);addBubble('assistant',result.reply,result.model);
-      lastAssistantReply=result.reply;input.value='';
+      lastAssistantReply=result.reply;input.value='';status.textContent='';
       await loadHistory();
-    }catch(error){notify('NOVA could not respond: '+error.message);}
+    }catch(error){status.textContent='NOVA could not respond: '+error.message;notify('NOVA could not respond: '+error.message);}
     finally{input.disabled=false;input.focus();messages.scrollTop=messages.scrollHeight;}
   });
   loadHistory().then(()=>{
