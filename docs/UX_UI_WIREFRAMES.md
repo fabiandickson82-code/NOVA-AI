@@ -174,3 +174,12 @@ Home → Research → enter question → inspect sources → review synthesized 
 - [x] Mobile destinations approved.
 
 **Decision:** Approved by project owner on 2026-12-13. Frontend may continue under this navigation and workspace model.
+
+
+## 9. Navigation drawer and CRITICAL-1 theme update
+- The persistent conversation-history column has been removed from the Chat workspace.
+- A hamburger control opens the same navigation drawer on desktop, tablet, and mobile.
+- The drawer contains workspace destinations, Settings, Memory, Admin Center (for authorized admins), and the signed-in user's saved conversation history.
+- Opening a saved conversation routes to Chat and restores its messages; conversation records remain stored in the backend.
+- The interface uses the CRITICAL-1 Connected Africa palette: Emerald #087A55, Gold #D9A441, Warm Cream #F7F5EF, and Midnight #17221E.
+- Chat uses a single responsive content column and a full-width composer; conversation history is not duplicated inside the chat canvas.
