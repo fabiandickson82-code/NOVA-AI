@@ -128,9 +128,10 @@ function showView(view){
     admin:'Manage NOVA users and monitor platform activity.'
   };
   const icons={chat:'✳',workbench:'▦',documents:'▤',code:'⌘',research:'◎',memory:'◈',settings:'⚙'};
+  const artwork={chat:['https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Honey_Badger.jpg/1280px-Honey_Badger.jpg','CONVERSATION SPACE'],images:['https://upload.wikimedia.org/wikipedia/commons/e/e0/Tanzanite.jpg','CREATIVE STUDIO'],documents:['https://upload.wikimedia.org/wikipedia/commons/e/e0/Tanzanite.jpg','YOUR KNOWLEDGE LIBRARY'],code:['https://upload.wikimedia.org/wikipedia/commons/b/b1/Saturn_-_PIA21046.jpg','BUILD BEYOND LIMITS'],research:['https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/A.BARTH_.15.MILKYWAY.05252019.jpg','DISCOVER WITH EVIDENCE'],memory:['https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Honey_Badger.jpg/1280px-Honey_Badger.jpg','YOUR PERSONAL SPACE'],workbench:['https://upload.wikimedia.org/wikipedia/commons/b/b1/Saturn_-_PIA21046.jpg','ALL YOUR TOOLS, ONE WORKSPACE'],settings:['https://upload.wikimedia.org/wikipedia/commons/e/e0/Tanzanite.jpg','WORKSPACE CONTROL'],admin:['https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/A.BARTH_.15.MILKYWAY.05252019.jpg','PLATFORM OVERVIEW']};
+  const [artUrl,artLabel]=artwork[view]||artwork.workbench;
   pageContent.innerHTML=`
-    <div class="eyebrow"><span class="live-dot"></span> NOVA WORKSPACE</div>
-    <div class="welcome-row" style="margin-top:12px"><div><h1>${data.title}<span>.</span></h1><p class="subheading">${descriptions[view]}</p></div></div>
+    <section class="view-banner" style="--view-art:url('${artUrl}')"><div><span class="eyebrow"><i class="live-dot"></i> ${artLabel}</span><h1>${data.title}<span>.</span></h1><p>${descriptions[view]}</p></div><span class="view-banner-mark">NOVA / ${String(Object.keys(views).indexOf(view)+1).padStart(2,'0')}</span></section>
     ${view==='chat'?chatMarkup():view==='images'?imageStudioMarkup():view==='documents'?documentsMarkup():view==='code'?codeStudioMarkup():view==='research'?researchMarkup():view==='memory'?memoryMarkup():view==='workbench'?workbenchMarkup():view==='settings'?settingsMarkup():view==='admin'?adminMarkup():placeholderMarkup(view,icons[view])}
     <footer class="footer"><span>© 2026 NOVA AI</span><span>BUILT FOR WHAT'S NEXT <i>✦</i></span></footer>`;
   if(view==='chat')wireChat();
@@ -768,4 +769,24 @@ document.querySelector('.profile')?.addEventListener('click',async()=>{
   try{await apiRequest('/api/v1/auth/logout',{method:'POST'});}catch(_){}
   sessionStorage.removeItem('nova_access_token');renderAuth();
 });
+
+const globalSearch=document.getElementById('globalSearch');
+const searchableViews=Object.entries(views).filter(([key])=>key!=='admin');
+function runGlobalSearch(value){
+  const query=value.trim().toLowerCase();
+  if(!query)return;
+  const match=searchableViews.find(([key,item])=>key.includes(query)||item.title.toLowerCase().includes(query));
+  if(match){showView(match[0]);globalSearch.value='';}
+  else notify('No matching NOVA tool found.');
+}
+globalSearch?.addEventListener('keydown',event=>{
+  if(event.key==='Enter'){event.preventDefault();runGlobalSearch(globalSearch.value);}
+  if(event.key==='Escape'){globalSearch.value='';globalSearch.blur();}
+});
+document.addEventListener('keydown',event=>{
+  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){
+    event.preventDefault();globalSearch?.focus();globalSearch?.select();
+  }
+});
+
 bootAuth();
