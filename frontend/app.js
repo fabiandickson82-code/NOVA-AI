@@ -18,7 +18,7 @@ const views = {
 };
 function notify(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2600)}
 
-const API_BASE=(window.NOVA_API_BASE||'http://127.0.0.1:8000').replace(/\/$/,'');
+const API_BASE=(window.NOVA_API_BASE||'https://nova-ai-1-fsr3.onrender.com').replace(/\/$/,'');
 function authToken(){return sessionStorage.getItem('nova_access_token')||''}
 async function apiRequest(path,options={}){
   const response=await fetch(API_BASE+path,{...options,headers:{'Content-Type':'application/json',...(authToken()?{Authorization:'Bearer '+authToken()}:{}),...(options.headers||{})}});
